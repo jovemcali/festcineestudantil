@@ -700,12 +700,14 @@
   }
   // sair do distrito afastando: solta o distrito sem pular a câmera (ela desliza para o município inteiro)
   function releaseDistrict() {
+    cancelDistrictPan();
     activeDistrict = null; selectedSchool = null; spiderKey = null;
     hideTooltip(); updateUI();
   }
   // duplo clique aproxima no ponto; teclado: setas movem, + e - aproximam, Esc sai
   stage.addEventListener("dblclick", ev => {
-    if (ev.target.closest("button")) return;
+    if (ev.target.closest("button, .map-district-nav, .map-discovery")) return;
+    cancelDistrictPan();
     const r = stage.getBoundingClientRect(), [wx, wy] = screenToWorld(ev.clientX - r.left, ev.clientY - r.top);
     targetCam = {cx: wx, cy: wy, zoom: Math.min(34, targetCam.zoom * 2)};
   });
@@ -713,20 +715,42 @@
     const stepPx = 90, [dx, dy] = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[ev.key] || [0, 0];
     if (dx || dy) {
       const [ux, uy] = unproj(dx * stepPx / targetCam.zoom, dy * stepPx / targetCam.zoom);
-      targetCam.cx += ux; targetCam.cy += uy; lastPanAt = performance.now(); ev.preventDefault();
+      targetCam.cx += ux; targetCam.cy += uy; noteDistrictPan(); ev.preventDefault();
     } else if (ev.key === "]" || ev.key === "PageDown" || ev.key === "[" || ev.key === "PageUp") {
       const d = ev.key === "]" || ev.key === "PageDown" ? 1 : -1, n = districts.length, i = activeDistrict ? districts.indexOf(activeDistrict) : (d > 0 ? -1 : 0);
       focusDistrict(districts[(i + d + n) % n]); ev.preventDefault();
-    } else if (ev.key === "+" || ev.key === "=") { targetCam.zoom = Math.min(34, targetCam.zoom * 1.45); ev.preventDefault(); }
-    else if (ev.key === "-" || ev.key === "_") { targetCam.zoom = targetCam.zoom / 1.45; if (activeDistrict && targetCam.zoom < cityFitZoom() * 1.6) releaseDistrict(); ev.preventDefault(); }
+    } else if (ev.key === "+" || ev.key === "=") {
+      cancelDistrictPan();
+      targetCam.zoom = Math.min(34, targetCam.zoom * 1.45); ev.preventDefault();
+    } else if (ev.key === "-" || ev.key === "_") {
+      cancelDistrictPan();
+      targetCam.zoom = targetCam.zoom / 1.45;
+      if (!touchControls.matches && !sheetMode() && activeDistrict && targetCam.zoom < cityFitZoom() * 1.6) releaseDistrict();
+      ev.preventDefault();
+    }
   });
 
-  let lastPanAt = 0, lastSwitchCheck = 0;
+  let followDistrictUntil = -Infinity, lastDistrictCheck = -Infinity;
+  function noteDistrictPan() { followDistrictUntil = performance.now() + 300; }
+  function cancelDistrictPan() { followDistrictUntil = -Infinity; }
   function maybeSwitchDistrict(now) {
-    if (!activeDistrict || !(isDragging || now - lastPanAt < 400) || now - lastSwitchCheck < 160) return;
-    lastSwitchCheck = now;
-    const [wx, wy] = screenToWorld(viewW / 2, viewH / 2), hit = hitTestDistrictIso(wx, wy);
-    if (hit && hit.id !== activeDistrict.id) { activeDistrict = hit; selectedSchool = null; spiderKey = null; hideTooltip(); updateUI(); }
+    if (!activeDistrict || now > followDistrictUntil || now - lastDistrictCheck < 80) return;
+    lastDistrictCheck = now;
+    const district = hitTestDistrictIso(cam.cx, cam.cy);
+    if (!district || district === activeDistrict) return;
+
+    // Só muda quando o centro está alguns pixels dentro da nova região.
+    const margin = 10;
+    const inside = [[-margin, 0], [margin, 0], [0, -margin], [0, margin]].every(([dx, dy]) =>
+      hitTestDistrictIso(...screenToWorld(viewW / 2 + dx, viewH / 2 + dy)) === district);
+    if (!inside) return;
+
+    activeDistrict = district;
+    if (!sheetMode()) selectedSchool = null;
+    highlightedSchool = hoveredDistrict = null;
+    spiderKey = null;
+    hideTooltip();
+    updateUI();
   }
 
   // no celular (painel embaixo do mapa): ao tocar numa escola no mapa, a página desce até a lista de filmes
@@ -758,33 +782,61 @@
   const controls = section.querySelector(".map-floating-controls");
   const fullButton = element("button"); fullButton.type = "button"; fullButton.className = "map-btn-full";
   controls.prepend(fullButton);
+  const cityButton = element("button"); cityButton.type = "button"; cityButton.className = "map-city-button";
+  controls.prepend(cityButton);
+  cityButton.addEventListener("click", () => {
+    hoveredDistrict = null;
+    focusDistrict(null);
+    setSheet("map");
+  });
   const immersive = () => stage.classList.contains("is-immersive");
   function updateTouchControls() {
     const on = immersive();
     hintEl.textContent = t(on ? "mapTouchFullHint" : "mapTouchHint");
-    fullButton.textContent = on ? t("mapExitFull") : t("mapEnterFull");
+    const fullLabel = t(on ? "mapExitFull" : "mapEnterFull");
+    fullButton.textContent = sheetMode() ? (on ? "×" : "⤢") : fullLabel;
+    fullButton.setAttribute("aria-label", fullLabel);
+    fullButton.title = fullLabel;
+    cityButton.textContent = t("mapCityButton");
+    cityButton.setAttribute("aria-label", t("mapCityOverview"));
     fullButton.setAttribute("aria-pressed", String(on));
   }
   function setImmersive(on) {
     if (on === immersive()) return;
+    cancelDistrictPan();
     stage.classList.toggle("is-immersive", on);
     document.body.classList.toggle("map-immersive", on);
-    setSheet("peek");
+    placeExploreActions();
+    setSheet("map");
     updateTouchControls();
   }
   fullButton.addEventListener("click", () => setImmersive(!immersive()));
   document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape" && immersive()) { ev.stopImmediatePropagation(); setImmersive(false); }
+    if (ev.key !== "Escape") return;
+    if (sheetMode() && (stage.contains(ev.target) || exploreActions.contains(ev.target)) && (sheetState !== "map" || selectedSchool)) {
+      ev.stopImmediatePropagation();
+      if (sheetState !== "map") returnToMap();
+      else dismissDiscovery();
+    } else if (immersive()) {
+      ev.stopImmediatePropagation();
+      setImmersive(false);
+    }
   }, true);
   touchControls.addEventListener("change", () => { if (!touchControls.matches) setImmersive(false); });
 
   function handleMapTap(sx, sy) {
+    const dismissed = sheetMode() && Boolean(selectedSchool);
+    if (dismissed) dismissDiscovery(false);
     if (spiderKey) { spiderKey = null; lastPinRenderKey = ""; syncOverlayPins(true); return true; }
+    if (dismissed || showMobileSchools()) return dismissed;
     const [wx, wy] = screenToWorld(sx, sy), hit = hitTestDistrict(wx, wy);
     if (!hit || hit === activeDistrict) return false;
     focusDistrict(hit);
     return true;
   }
+  stage.addEventListener("click", ev => {
+    if (sheetMode() && selectedSchool && ev.target.closest(".tb-landmark, .tb-cluster")) dismissDiscovery(false);
+  }, true);
   let touchStart = null, pinch = null;
   const local = touch => { const r = stage.getBoundingClientRect(); return [touch.clientX - r.left, touch.clientY - r.top]; };
   function touchPair(touches) {
@@ -798,31 +850,35 @@
     hideTooltip();
   }
   stage.addEventListener("touchstart", ev => {
-    lastPanAt = -Infinity;
+    cancelDistrictPan();
     touchStart = null; pinch = null;
     if (ev.touches.length === 2 && Array.from(ev.touches).every(touch =>
-      stage.contains(touch.target) && !touch.target.closest(".map-sheet, .map-floating-controls, .map-back-big"))) {
+      stage.contains(touch.target) && !touch.target.closest(".map-sheet, .map-floating-controls, .map-district-nav, .map-discovery"))) {
       const {x, y, distance} = touchPair(ev.touches);
-      pinch = {distance: Math.max(1, distance), zoom: cam.zoom, point: screenToWorld(x, y)};
+      pinch = {x, y, distance: Math.max(1, distance), zoom: cam.zoom, point: screenToWorld(x, y), zooming: false};
       if (ev.cancelable) ev.preventDefault();
-    } else if (ev.touches.length === 1 && !ev.target.closest("button, a")) {
+    } else if (ev.touches.length === 1 && !ev.target.closest("button, a, .map-district-nav, .map-discovery")) {
       const [x, y] = local(ev.touches[0]);
       touchStart = {x, y, point: screenToWorld(x, y), time: performance.now(), moved: false};
     }
   }, {passive: false});
   stage.addEventListener("touchmove", ev => {
-    if (!ev.cancelable) { touchStart = null; pinch = null; return; }
+    if (!ev.cancelable) { cancelDistrictPan(); touchStart = null; pinch = null; return; }
     if (pinch && ev.touches.length === 2) {
       ev.preventDefault();
       const {x, y, distance} = touchPair(ev.touches);
       const zoom = Math.max(cityFitZoom() * 0.97, Math.min(34, pinch.zoom * distance / pinch.distance));
       moveTouchCamera(x, y, zoom, pinch.point);
+      if (Math.abs(distance - pinch.distance) > Math.max(6, pinch.distance * 0.08)) pinch.zooming = true;
+      if (pinch.zooming) cancelDistrictPan();
+      else if (Math.hypot(x - pinch.x, y - pinch.y) > 12) noteDistrictPan();
     } else if (touchStart && ev.touches.length === 1) {
       const [x, y] = local(ev.touches[0]);
       if (Math.hypot(x - touchStart.x, y - touchStart.y) > 8) touchStart.moved = true;
       if (touchStart.moved && immersive()) {
         ev.preventDefault();
         moveTouchCamera(x, y, cam.zoom, touchStart.point);
+        noteDistrictPan();
       }
     }
   }, {passive: false});
@@ -833,7 +889,7 @@
     }
     touchStart = null; pinch = null;
   }, {passive: false});
-  stage.addEventListener("touchcancel", () => { touchStart = null; pinch = null; });
+  stage.addEventListener("touchcancel", () => { cancelDistrictPan(); touchStart = null; pinch = null; });
 
   // ---------- com uma escola aberta: ‹ anterior · próxima › e ✕ sair, no topo do mapa ----------
   const schoolNav = element("div"); schoolNav.className = "map-schoolnav"; stage.append(schoolNav);
@@ -856,22 +912,44 @@
     if (ev.key !== "Escape" || !selectedSchool || stage.classList.contains("is-immersive") || (ev.target.closest && ev.target.closest("input,select,textarea"))) return;
     closeSchool();
   });
-  // ---------- celular: barra de comando (‹ nome ›) + gaveta com lista e filmes, dentro do próprio mapa ----------
-  // As setas percorrem os distritos na visão geral e as escolas dentro de um distrito.
-  var sheetMQ = matchMedia("(max-width: 640px)"), sheetPanel = section.querySelector(".schools-map-panel"), sheetHome = sheetPanel && sheetPanel.parentNode;
-  var sheetHead = null, sheetState = "peek", sheetKey = "", sheetSel = null, sheetDist = null, previewDistrict = null, sheetSchool = null, backBtn = null;
-  function sheetMode() { return !!(sheetHead && sheetPanel && sheetPanel.parentNode === stage); }
-  function setSheet(st) {
+  const sheetMQ = matchMedia("(max-width: 640px)");
+  const sheetPanel = section.querySelector(".schools-map-panel"), sheetHome = sheetPanel.parentNode;
+  const filters = section.querySelector(".schools-map-filters"), filtersHome = filters.parentNode;
+  const panelControls = sheetPanel.querySelector(".schools-map-panel-controls");
+  let sheetHead = null, districtNav = null, findSchoolButton = null, exploreActions = null, discovery = null;
+  let sheetState = "map", sheetKey = "", panelOpener = null;
+  function sheetMode() { return sheetPanel.parentNode === stage; }
+  function showMobileSchools() {
+    return sheetMode() && (Boolean(activeDistrict) || cam.zoom >= cityFitZoom() * 1.65);
+  }
+  function placeExploreActions() {
+    if (sheetMode()) (immersive() ? stage : stage.parentNode).append(exploreActions);
+  }
+  function setSheet(view) {
     if (!sheetMode()) return;
-    sheetState = st;
-    stage.dataset.sheet = st;
-    const lb = sheetHead.querySelector(".cb-list"); if (lb) lb.setAttribute("aria-expanded", String(st !== "peek"));
-    if (st === "peek") sheetPanel.scrollTop = 0;
+    if (view !== "map") cancelDistrictPan();
+    sheetState = view;
+    stage.dataset.sheet = view;
+    pinsLayer.inert = curiosLayer.inert = view !== "map";
+    sheetPanel.scrollTop = 0;
+    renderPanel();
+    syncSheet();
+  }
+  function openMapPanel(view, opener) {
+    panelOpener = opener;
+    setSheet(view);
+    sheetHead.querySelector(".map-panel-back").focus({preventScroll: true});
+  }
+  function returnToMap() {
+    setSheet("map");
+    const trigger = panelOpener?.getClientRects().length ? panelOpener : findSchoolButton;
+    trigger.focus({preventScroll: true});
+    panelOpener = null;
   }
   function dName(d) { return d.id === "barradopirai" ? t("mapFocusSede") : d.name; }
   function flyTo(pt, zoom) { targetCam = {cx: pt[0], cy: pt[1], zoom}; }
   function fitSheetDistrict(district) {
-    const schools = schoolsIn(district, true);
+    const schools = schoolsIn(district, true, true);
     const baseZoom = cityFitZoom();
     if (!schools.length) {
       flyTo(district.anchor, baseZoom * 1.6);
@@ -881,162 +959,134 @@
     const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
     const left = Math.min(...xs), right = Math.max(...xs);
     const top = Math.min(...ys), bottom = Math.max(...ys);
-    const mapHeight = Math.max(100, viewH - 130); // espaço acima da barra recolhida
+    const mapHeight = Math.max(100, viewH - 160); // espaço entre a barra de distritos e a gaveta
     const zoom = Math.max(baseZoom, Math.min(12, viewW * 0.76 / Math.max(right - left, 24), mapHeight * 0.78 / Math.max(bottom - top, 18)));
     flyTo(unproj((left + right) / 2, (top + bottom) / 2 + 28 / zoom), zoom);
   }
-  function goBack() {
-    if (selectedSchool) {
-      highlightedSchool = sheetSchool = selectedSchool;
-      closeSchool();
-      fitCurrentView();
-    } else if (activeDistrict) {
-      const district = activeDistrict;
-      focusDistrict(null);
-      previewDistrict = hoveredDistrict = district;
-    }
-  }
-  function sheetNavigation() {
-    const list = activeDistrict ? schoolsIn(activeDistrict, true) : districts;
-    const current = activeDistrict ? selectedSchool || sheetSchool : previewDistrict;
-    return {list, index: list.indexOf(current)};
-  }
-  function stepBar(delta) {
+  function dismissDiscovery(restoreFocus = true) {
+    const previous = selectedSchool;
+    selectedSchool = null;
+    lastPinRenderKey = "";
     syncSheet();
-    const {list, index} = sheetNavigation();
-    const destination = list[index + delta];
-    if (!destination) return;
-    if (!activeDistrict) {
-      previewDistrict = hoveredDistrict = destination;
-      spiderKey = null;
-      fitSheetDistrict(destination);
-    } else if (selectedSchool && index >= 0) {
-      selectSchool(destination);
+    if (!restoreFocus) return;
+    const pin = [...pinsLayer.querySelectorAll(".tb-pin")].find(button => button.getAttribute("aria-label") === previous?.name);
+    (pin || findSchoolButton).focus({preventScroll: true});
+  }
+  function chooseSchool(school, shouldFly = true) {
+    if (!sheetMode()) { selectSchool(school, shouldFly); return; }
+    if (shouldFly) {
+      selectSchool(school);
+      setSheet("map");
     } else {
-      highlightedSchool = sheetSchool = destination;
-      spiderKey = null;
-      const z = Math.max(targetCam.zoom, 15.5);
-      flyTo(destination.point, z);
-      const close = list.filter(s => Math.hypot((s.point[0] - destination.point[0]) * z, (s.point[1] - destination.point[1]) * z) < 38);
-      if (close.length >= 2) spiderKey = groupKey(close);
+      selectedSchool = school;
       lastPinRenderKey = "";
+      syncSheet();
     }
-    syncSheet();
-    if (navigator.vibrate) try { navigator.vibrate(6); } catch (_e) {}
   }
-  function tapLabel() {
-    const {list, index} = sheetNavigation();
-    if (!activeDistrict && previewDistrict) focusDistrict(previewDistrict);
-    else if (activeDistrict && !selectedSchool && index >= 0) selectSchool(list[index]);
-    else setSheet(sheetState === "peek" ? "open" : "peek");
+  function adjacentSheetDistrict(delta) {
+    const index = activeDistrict ? districts.indexOf(activeDistrict) : (delta > 0 ? -1 : 0);
+    const count = districts.length;
+    return districts[(index + delta + count) % count];
+  }
+  function stepSheetDistrict(delta) {
+    const district = adjacentSheetDistrict(delta);
+    if (!district) return;
+    focusDistrict(district);
+    syncSheet();
+  }
+  function updateMapStep(button, destination, label, name) {
+    button.setAttribute("aria-disabled", String(!destination));
+    button.setAttribute("aria-label", t(label) + (destination ? " · " + name(destination) : ""));
+  }
+  function updateDistrictNav() {
+    const index = districts.indexOf(activeDistrict);
+    const title = districtNav.querySelector(".md-title");
+    const count = districtNav.querySelector(".md-count");
+    districtNav.setAttribute("aria-label", t("mapBarDistricts"));
+    title.textContent = activeDistrict ? dName(activeDistrict) : "Barra do Piraí";
+    count.textContent = activeDistrict
+      ? t("mapDistrictSingular") + " " + (index + 1) + "/" + districts.length
+      : districts.length + " " + t("mapBarDistricts");
+    updateMapStep(districtNav.querySelector(".md-prev"), adjacentSheetDistrict(-1), "mapPrevDistrict", dName);
+    updateMapStep(districtNav.querySelector(".md-next"), adjacentSheetDistrict(1), "mapNextDistrict", dName);
   }
   function syncSheet() {
     if (!sheetMode()) return;
-    if (activeDistrict !== sheetDist) {
-      sheetDist = activeDistrict;
-      sheetSchool = null;
-      if (activeDistrict) previewDistrict = activeDistrict;
-      if (!selectedSchool) setSheet("peek");
-    }
-    if (selectedSchool !== sheetSel) {
-      const s = selectedSchool, was = sheetSel; sheetSel = s;
-      if (s) {
-        sheetSchool = s;
-        sheetPanel.scrollTop = 0;
-        if (sheetState === "peek") setSheet("open");
-        // a escola fica no pedaço de mapa que sobra acima da gaveta
-        if (Math.abs(targetCam.cx - s.point[0]) < 1e-6 && Math.abs(targetCam.cy - s.point[1]) < 1e-6) {
-          const dy = Math.min(viewH * 0.56, viewH - 120) / 2 - 20, [ux, uy] = unproj(0, dy / targetCam.zoom);
-          targetCam = {cx: s.point[0] + ux, cy: s.point[1] + uy, zoom: targetCam.zoom};
-        }
-      } else if (was) setSheet("peek");
-    }
-    const key = [currentLang, activeDistrict?.id, previewDistrict?.id, selectedSchool?.name, sheetSchool?.name, yearSelect.value, awardedOnly.checked].join("|");
+    const school = selectedSchool;
+    const key = [currentLang, activeDistrict?.id, school?.name, sheetState].join("|");
     if (key === sheetKey) return;
     sheetKey = key;
-    const {list, index} = sheetNavigation();
-    const position = index >= 0 && list.length > 1 ? (index + 1) + "/" + list.length + " · " : "";
-    const school = activeDistrict ? list[index] : null;
-    let title, sub;
-    if (!activeDistrict) {
-      title = previewDistrict ? dName(previewDistrict) : "Barra do Piraí";
-      sub = previewDistrict
-        ? position + plural(schoolsIn(previewDistrict, true).length, "schoolSingular", "schoolPlural") + " · " + t("mapBarEnter")
-        : list.length + " " + t("mapBarDistricts") + " · " + t("mapSheetList");
-    } else if (selectedSchool && school) {
-      title = shortName(school);
-      sub = position + plural(entries(school).length, "shortSingular", "shortPlural");
-    } else {
-      title = dName(activeDistrict);
-      if (school) sub = position + shortName(school) + " · " + t("mapBarFilms");
-      else sub = list.length ? plural(list.length, "schoolSingular", "schoolPlural") + " · " + t("mapSheetList") : t("mapBarNone");
+    updateDistrictNav();
+    findSchoolButton.title = t("mapFindSchool");
+    findSchoolButton.setAttribute("aria-label", findSchoolButton.title);
+    discovery.hidden = !school;
+    if (school) {
+      const films = school.films;
+      const featured = films.find(film => film.awards?.length) || films[0];
+      discovery.querySelector(".discovery-school").textContent = school.name;
+      discovery.querySelector(".discovery-count").textContent = plural(films.length, "shortSingular", "shortPlural");
+      const feature = discovery.querySelector(".discovery-feature");
+      feature.textContent = featured?.title || "";
+      feature.title = featured?.title || "";
+      feature.setAttribute("aria-label", t("mapFeaturedFilm") + " · " + feature.textContent);
     }
-    sheetHead.classList.toggle("has-school", !!selectedSchool);
-    sheetHead.querySelector(".cb-title").textContent = title;
-    sheetHead.querySelector(".cb-sub").textContent = sub;
-    for (const [selector, delta, label] of [
-      [".cb-prev", -1, activeDistrict ? "mapPrevSchool" : "mapPrevDistrict"],
-      [".cb-next", 1, activeDistrict ? "mapNextSchool" : "mapNextDistrict"]
-    ]) {
-      const button = sheetHead.querySelector(selector);
-      const destination = list[index + delta];
-      button.hidden = list.length < 2;
-      button.setAttribute("aria-disabled", String(!destination));
-      button.setAttribute("aria-label", t(label) + (destination ? " · " + (activeDistrict ? shortName(destination) : dName(destination)) : ""));
-    }
-    sheetHead.querySelector(".cb-list").setAttribute("aria-label", t("mapSheetToggle"));
-    backBtn.textContent = "‹ " + t(selectedSchool ? "schoolPlural" : "mapBarDistricts");
-    backBtn.setAttribute("aria-label", t(selectedSchool ? "mapBackList" : "mapAllDistrictsBack").replace(/^←\s*/, ""));
-    backBtn.classList.toggle("is-on", !!activeDistrict);
+    discovery.querySelector(".discovery-close").setAttribute("aria-label", t("mapCloseSchool"));
+    discovery.querySelector(".discovery-films").textContent = t("mapViewFilms");
+    sheetHead.querySelector(".map-panel-title").textContent = t(sheetState === "films" ? "mapSchoolFilms" : "mapFindSchool");
+    sheetHead.querySelector(".map-panel-back").textContent = t("mapBackToMap").replace(/^↑\s*/, "");
   }
   function applySheetMode() {
-    if (!sheetPanel || !sheetHome) return;
-    const want = sheetMQ.matches;
-    if (want === sheetMode()) return;
-    if (want) {
+    if (sheetMQ.matches === sheetMode()) return;
+    if (sheetMQ.matches) {
       if (!sheetHead) {
-        sheetHead = element("div"); sheetHead.className = "sheet-head";
-        sheetHead.innerHTML = '<span class="sheet-grip" aria-hidden="true"></span><button type="button" class="cb-arrow cb-prev">‹</button><button type="button" class="cb-label"><b class="cb-title"></b><span class="cb-sub"></span></button><button type="button" class="cb-arrow cb-next">›</button><button type="button" class="cb-list sheet-chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>';
-        sheetHead.querySelector(".cb-prev").addEventListener("click", ev => { ev.stopPropagation(); stepBar(-1); });
-        sheetHead.querySelector(".cb-next").addEventListener("click", ev => { ev.stopPropagation(); stepBar(1); });
-        sheetHead.querySelector(".cb-list").addEventListener("click", ev => { ev.stopPropagation(); setSheet(sheetState === "peek" ? "open" : "peek"); });
-        const lbl = sheetHead.querySelector(".cb-label");
-        lbl.addEventListener("click", ev => { ev.stopPropagation(); tapLabel(); });
-        // Arrastar a alça expande ou recolhe a gaveta. O resto da barra aceita rolagem.
-        const grip = sheetHead.querySelector(".sheet-grip");
-        let y0 = null, moved = false;
-        grip.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; moved = false; }, {passive: true});
-        grip.addEventListener("touchmove", e => { if (y0 != null && Math.abs(e.touches[0].clientY - y0) > 10) moved = true; if (moved) e.preventDefault(); }, {passive: false});
-        grip.addEventListener("touchcancel", () => { y0 = null; });
-        grip.addEventListener("touchend", e => {
-          if (y0 == null) return;
-          const dy = e.changedTouches[0].clientY - y0; y0 = null;
-          if (!moved) return;
-          e.preventDefault();
-          const order = ["peek", "open", "full"], i = order.indexOf(sheetState);
-          if (dy < -30) setSheet(order[Math.min(2, i + 1)]);
-          else if (dy > 30) setSheet(order[Math.max(0, i - 1)]);
-        });
-        sheetHead.addEventListener("click", ev => { if (ev.target === sheetHead || ev.target.classList.contains("sheet-grip")) setSheet(sheetState === "peek" ? "open" : "peek"); });
-        // o que acontece na gaveta não mexe no mapa
+        districtNav = element("nav");
+        districtNav.className = "map-district-nav";
+        districtNav.innerHTML = '<button type="button" class="md-arrow md-prev">‹</button><span class="md-context" aria-live="polite" aria-atomic="true"><b class="md-title"></b><span class="md-count"></span></span><button type="button" class="md-arrow md-next">›</button>';
+        districtNav.querySelector(".md-prev").addEventListener("click", () => stepSheetDistrict(-1));
+        districtNav.querySelector(".md-next").addEventListener("click", () => stepSheetDistrict(1));
+        findSchoolButton = element("button");
+        findSchoolButton.type = "button";
+        findSchoolButton.className = "map-find-school";
+        findSchoolButton.append(searchInput.previousElementSibling.cloneNode(true));
+        findSchoolButton.addEventListener("click", () => openMapPanel("directory", findSchoolButton));
+        districtNav.append(findSchoolButton);
+
+        exploreActions = element("div");
+        exploreActions.className = "map-explore-actions";
+        exploreActions.innerHTML = '<section class="map-discovery" hidden><div class="discovery-meta" aria-live="polite"><b class="discovery-school"></b><div class="discovery-preview"><span class="discovery-count"></span><strong class="discovery-feature"></strong></div></div><button type="button" class="discovery-films"></button><button type="button" class="discovery-close">×</button></section>';
+        discovery = exploreActions.querySelector(".map-discovery");
+        discovery.querySelector(".discovery-close").addEventListener("click", () => dismissDiscovery());
+        discovery.querySelector(".discovery-films").addEventListener("click", ev => openMapPanel("films", ev.currentTarget));
+
+        sheetHead = element("div");
+        sheetHead.className = "sheet-head";
+        sheetHead.innerHTML = '<strong class="map-panel-title"></strong><button type="button" class="map-panel-back"></button>';
+        sheetHead.querySelector(".map-panel-back").addEventListener("click", returnToMap);
         ["touchstart", "touchmove", "touchend", "touchcancel", "pointerdown", "pointermove", "pointerup", "wheel", "dblclick", "keydown"].forEach(type =>
           sheetPanel.addEventListener(type, ev => ev.stopPropagation(), {passive: true}));
-        backBtn = element("button"); backBtn.type = "button"; backBtn.className = "map-back-big";
-        backBtn.addEventListener("click", ev => { ev.stopPropagation(); goBack(); });
       }
+      panelControls.append(filters);
       sheetPanel.prepend(sheetHead);
       sheetPanel.classList.add("map-sheet");
-      stage.append(sheetPanel, backBtn);
+      stage.prepend(districtNav);
+      stage.append(sheetPanel);
       stage.classList.add("has-sheet");
-      sheetKey = ""; sheetSel = sheetSchool = selectedSchool; sheetDist = activeDistrict; previewDistrict = activeDistrict;
-      setSheet(selectedSchool ? "open" : "peek");
-      syncSheet();
+      placeExploreActions();
+      sheetKey = "";
+      setSheet("map");
     } else {
+      filtersHome.append(filters);
       sheetPanel.classList.remove("map-sheet");
-      stage.classList.remove("has-sheet"); delete stage.dataset.sheet;
-      sheetHead.remove(); backBtn.remove();
+      stage.classList.remove("has-sheet");
+      delete stage.dataset.sheet;
+      pinsLayer.inert = curiosLayer.inert = false;
+      sheetHead.remove();
+      districtNav.remove();
+      exploreActions.remove();
       sheetHome.append(sheetPanel);
+      renderPanel();
     }
+    updateTouchControls();
     lastPinRenderKey = "";
   }
   sheetMQ.addEventListener ? sheetMQ.addEventListener("change", applySheetMode) : sheetMQ.addListener(applySheetMode);

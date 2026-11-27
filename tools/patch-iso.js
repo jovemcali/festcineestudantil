@@ -120,8 +120,8 @@ rep(`@media(prefers-reduced-motion:reduce){.tb-pin.is-award .tb-pin-body::after{
 @media(any-pointer:coarse){
   .schools-map-stage .tiny-canvas-stage{touch-action:pan-y}
   .map-touch-hint{position:absolute;left:10px;bottom:16px;z-index:25;display:block;max-width:calc(100% - 150px);padding:7px 10px;border-radius:9px;background:#1d202ef2;color:#fff8ee;font:700 .75rem/1.35 Archivo,system-ui,sans-serif;pointer-events:none}
-  .tiny-canvas-stage.has-sheet .map-touch-hint{bottom:calc(var(--sh) + env(safe-area-inset-bottom,0px) + 10px);max-width:calc(100% - 20px)}
-  .tiny-canvas-stage.has-sheet:not([data-sheet=peek]) .map-touch-hint{display:none}
+  .tiny-canvas-stage.has-sheet .map-touch-hint{bottom:10px;max-width:calc(100% - 20px)}
+  .tiny-canvas-stage.has-sheet:has(.map-discovery:not([hidden])) .map-touch-hint,.tiny-canvas-stage.has-sheet:not([data-sheet=map]) .map-touch-hint{display:none}
   .tiny-canvas-stage .map-floating-controls .map-btn-full{display:block;justify-self:end;width:auto;min-height:44px;padding:0 12px;border-radius:12px;font-size:.8rem;white-space:nowrap}
   .is-compact .tb-pin{padding:12px}
   .tb-pin:active .tb-pin-body.tb-mini{scale:calc(var(--ps,1) * .92)}
@@ -133,6 +133,13 @@ body.map-immersive{overflow:hidden;overscroll-behavior:none}
 .is-immersive .map-focus{top:calc(10px + env(safe-area-inset-top,0px))}
 /* celular: mapa mais alto, controles menores embaixo à direita, título compacto no alto */
 @media(max-width:640px){
+  .schools-map{padding:clamp(10px,3vw,16px)}
+  .schools-map-heading{gap:10px;margin-bottom:12px}
+  .schools-map-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:end;gap:8px;width:100%}
+  .schools-map-filter{display:grid;gap:3px;min-width:0}
+  .schools-map-filter select{width:100%;min-width:0;min-height:44px;text-overflow:ellipsis}
+  .schools-map-awards{max-width:100%;min-height:44px;padding:0 10px}
+  .schools-map-awards input{flex:none}
   .schools-map-stage .tiny-canvas-stage{min-height:min(74vh,560px)}
   .tiny-canvas-stage .map-floating-controls{top:auto;bottom:12px;right:10px;gap:4px}
   .tiny-canvas-stage .map-floating-controls button{width:34px;height:34px;border-radius:9px;font-size:1.05rem}
@@ -178,38 +185,57 @@ body.map-immersive{overflow:hidden;overscroll-behavior:none}
 .map-schoolnav .sn-name b{color:#ffd67e;font-weight:800;margin-right:2px}
 @media (pointer:coarse){.map-schoolnav button{width:38px;height:38px}}
 @media (max-width:640px){.tiny-canvas-stage .map-schoolnav{top:auto;bottom:12px;left:12px;translate:0 10px;max-width:calc(100% - 84px)}.tiny-canvas-stage .map-schoolnav.is-on{translate:0 0}.tiny-canvas-stage .map-schoolnav .sn-name{max-width:none;min-width:0;flex:1}}
-/* celular: gaveta com a lista e os filmes dentro do mapa */
-.tiny-canvas-stage.has-sheet{--sh:82px}
-.tiny-canvas-stage.has-sheet[data-sheet=open]{--sh:56%}
-.tiny-canvas-stage.has-sheet[data-sheet=full]{--sh:86%}
-.tiny-canvas-stage .schools-map-panel.map-sheet{position:absolute;left:0;right:0;bottom:0;z-index:45;display:block;height:calc(var(--sh) + env(safe-area-inset-bottom,0px));max-height:none;margin:0;padding:0 12px calc(14px + env(safe-area-inset-bottom,0px));border:0;border-top:1px solid #ffffff2e;border-radius:18px 18px 0 0;background:#1d202e;box-shadow:0 -12px 30px #0009;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;cursor:auto;user-select:auto;transition:height .3s cubic-bezier(.2,.8,.2,1)}
-.tiny-canvas-stage[data-sheet=peek] .map-sheet{overflow:hidden;overscroll-behavior:auto}
-.map-sheet .sheet-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;min-height:80px;margin:0 -12px 6px;padding:16px 10px 8px;background:#1d202e;border-radius:18px 18px 0 0;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
-.map-sheet .sheet-grip{position:absolute;inset:0 25% auto;height:16px;touch-action:none;cursor:ns-resize}
-.map-sheet .sheet-grip::after{content:"";position:absolute;top:6px;left:50%;translate:-50% 0;width:40px;height:4px;border-radius:4px;background:#ffffff47}
-.map-sheet .cb-arrow{flex:none;display:grid;place-items:center;width:50px;height:50px;padding:0 0 3px;border:1px solid #f1b84b66;border-radius:14px;background:#f1b84b1f;color:#ffdf94;font:700 1.9rem/1 Archivo,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.map-sheet .cb-arrow[hidden]{display:none}
-.map-sheet .cb-arrow[aria-disabled="true"]{opacity:.32;cursor:default}
-.map-sheet .cb-arrow[aria-disabled="false"]:active{scale:.94;background:#f1b84b40}
-.map-sheet .cb-label{flex:1;min-width:0;display:grid;gap:2px;min-height:44px;align-content:center;padding:4px 6px;border:0;border-radius:12px;background:transparent;text-align:center;cursor:pointer}
-.map-sheet .cb-label:active{background:#ffffff0d}
-.map-sheet .cb-title{color:#fffaf0;font:800 1.02rem/1.2 Archivo,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.map-sheet .cb-sub{color:#ffdf94;font:700 .72rem/1.25 Archivo,system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.map-sheet .sheet-chev{flex:none;display:grid;place-items:center;width:34px;height:50px;padding:0;border:0;border-radius:12px;background:#ffffff10;color:#ffdf94;cursor:pointer;transition:rotate .25s}
-.tiny-canvas-stage:not([data-sheet=peek]) .sheet-chev{rotate:180deg}
-.map-sheet .cb-label:focus-visible,.map-sheet .cb-arrow:focus-visible,.map-sheet .sheet-chev:focus-visible{outline:2px solid #ffdf94;outline-offset:2px}
-.map-sheet .map-back-to-map,.map-sheet .district-step-btns{display:none!important}
-.map-sheet .sheet-head.has-school~.schools-map-panel-controls{display:none}
+/* No celular, a ficha fica sobre o mapa e as listas ocupam a área inteira. */
+.tiny-canvas-stage .schools-map-panel.map-sheet{position:absolute;inset:0;z-index:45;display:block;max-height:none;margin:0;padding:env(safe-area-inset-top,0px) 12px calc(14px + env(safe-area-inset-bottom,0px));border:0;border-radius:0;background:#1d202e;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;cursor:auto;user-select:auto}
+.tiny-canvas-stage[data-sheet=map] .map-sheet{display:none}
+.map-sheet .sheet-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:60px;margin:0 -12px 10px;padding:8px 12px;border-bottom:1px solid #ffffff24;background:#1d202e;color:#fff8ee}
+.map-sheet .map-panel-title{font:800 .95rem/1.2 Archivo,system-ui,sans-serif}
+.map-sheet .map-panel-back,.map-explore-actions button{min-height:44px;padding:6px 11px;border:1px solid #f1b84b6b;border-radius:10px;background:#2a2932;color:#ffdf94;font:800 .78rem/1.2 Archivo,system-ui,sans-serif;cursor:pointer}
+.map-sheet .map-panel-back{flex:none;text-align:center}
+.map-sheet .schools-map-filters{margin-top:8px}
+.map-sheet .schools-map-panel-controls{margin-bottom:16px}
+.map-sheet :is(.map-back-to-map,.district-nav-bar,.district-hero-card,.school-detail-back,.schools-map-center-school){display:none!important}
+.tiny-canvas-stage[data-sheet=films] .map-sheet .schools-map-panel-controls{display:none}
+.map-explore-actions{display:grid;gap:4px;justify-items:end;padding:4px 8px;background:#1d202e;border-top:1px solid #ffffff20}
+.map-explore-actions:has(.map-discovery[hidden]){display:none}
+.is-immersive > .map-explore-actions{position:absolute;z-index:42;inset:auto 8px calc(8px + env(safe-area-inset-bottom,0px));padding:0;border:0;background:none;pointer-events:none}
+.is-immersive > .map-explore-actions button,.is-immersive .map-discovery{pointer-events:auto}
+.map-discovery[hidden]{display:none}
+.map-discovery{justify-self:stretch;display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:5px;align-items:center;padding:4px 0;color:#fff8ee}
+.is-immersive .map-discovery{padding:5px;border:1px solid #f1b84b55;border-radius:12px;background:#1d202ef7}
+.discovery-meta{display:grid;gap:4px;min-width:0}
+.discovery-school{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:800 .86rem/1.17 Archivo,system-ui,sans-serif}
+.discovery-preview{display:flex;align-items:baseline;gap:4px;min-width:0;font:700 .72rem/1.2 Archivo,system-ui,sans-serif}
+.discovery-count{flex:none;color:#ffdf94;white-space:nowrap}
+.discovery-feature{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e5e6ef}
+.discovery-feature::before{content:"· ";color:#ffdf94}
+.map-discovery .discovery-close{width:44px;padding:0;font-size:1.25rem}
+.map-discovery .discovery-films{max-width:clamp(64px,24vw,116px);padding-inline:6px;background:#ffdf94;color:#1d202e}
+.map-explore-actions button:focus-visible,.map-sheet .map-panel-back:focus-visible{outline:2px solid #ffdf94;outline-offset:2px}
 .tiny-canvas-stage.has-sheet .map-focus,.tiny-canvas-stage.has-sheet .map-schoolnav{display:none!important}
-.tiny-canvas-stage.has-sheet .map-floating-controls{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto!important;transition:opacity .2s}
-.tiny-canvas-stage.has-sheet .map-floating-controls{display:grid;grid-template-columns:repeat(3,44px);justify-content:end;gap:4px;pointer-events:none}
-.tiny-canvas-stage.has-sheet .map-floating-controls button{width:44px;height:44px;border-radius:12px;pointer-events:auto}
-.tiny-canvas-stage.has-sheet .map-floating-controls .map-btn-full{grid-column:1/-1;width:auto;min-width:100%}
-.tiny-canvas-stage.has-sheet[data-sheet=full] .map-floating-controls,.tiny-canvas-stage.has-sheet[data-sheet=full] .map-back-big{visibility:hidden}
-.map-back-big{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:10px;z-index:44;display:none;min-height:46px;padding:0 18px;border:1px solid #f1b84b80;border-radius:999px;background:#1d202ef2;color:#ffdf94;font:800 1rem/1 Archivo,system-ui,sans-serif;box-shadow:0 6px 18px #0008;cursor:pointer;transition:opacity .2s;-webkit-tap-highlight-color:transparent}
-.map-back-big.is-on{display:block;text-transform:capitalize}
-.map-back-big:active{scale:.96}
-@media (prefers-reduced-motion:reduce){.tiny-canvas-stage .schools-map-panel.map-sheet,.tiny-canvas-stage.has-sheet .map-floating-controls{transition:none}}
+.schools-map-stage:has(.tiny-canvas-stage.has-sheet) .schools-map-caption{display:none}
+.map-district-nav{position:absolute;z-index:42;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:4px;align-items:center;padding:4px;border:1px solid #ffffff26;border-radius:14px;background:#1d202ef5;color:#fffaf0;box-shadow:0 6px 18px #0006}
+.map-district-nav button{min-height:44px;border:1px solid #f1b84b54;border-radius:10px;background:#f1b84b1b;color:#ffdf94;cursor:pointer}
+.map-district-nav button:focus-visible{outline:2px solid #ffdf94;outline-offset:1px}
+.map-district-nav .md-arrow{padding:0 0 3px;font:700 1.65rem/1 Archivo,system-ui,sans-serif}
+.map-district-nav .md-arrow[aria-disabled="true"]{opacity:.32;cursor:default}
+.md-context{min-width:0;text-align:center}
+.map-district-nav .map-find-school{display:grid;place-items:center;padding:0;background:#303446;color:#fff8ee;border-color:#ffffff26}
+.map-district-nav .map-find-school svg{width:18px;height:18px}
+.md-title,.md-count{overflow:hidden;text-overflow:ellipsis}
+.md-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font:800 .91rem/1.08 Archivo,system-ui,sans-serif;text-wrap:balance}
+.md-count{display:block;white-space:nowrap}
+.md-count{margin-top:2px;color:#ffdf94;font:700 .72rem/1.2 Archivo,system-ui,sans-serif}
+.map-floating-controls .map-city-button{display:none}
+.tiny-canvas-stage.has-sheet .map-floating-controls{top:calc(68px + env(safe-area-inset-top,0px));bottom:auto!important;right:8px;display:flex;gap:4px;pointer-events:none}
+.tiny-canvas-stage.has-sheet .map-floating-controls button{width:44px;height:44px;border-radius:10px;pointer-events:auto}
+.tiny-canvas-stage.has-sheet .map-floating-controls #map-btn-fit{display:none}
+.tiny-canvas-stage.has-sheet .map-floating-controls .map-btn-full{order:1;width:44px;min-width:0;padding:0;font-size:1.2rem}
+.tiny-canvas-stage.has-sheet .map-floating-controls .map-city-button{display:block;width:auto;padding:0 9px;color:#ffdf94;font:800 .76rem/1 Archivo,system-ui,sans-serif}
+.tiny-canvas-stage.has-sheet .map-floating-controls .map-city-button:is(:hover,:focus-visible){color:#151822}
+.tiny-canvas-stage.has-sheet:not([data-sheet=map]) :is(.map-floating-controls,.map-district-nav,.map-explore-actions){visibility:hidden}
+.schools-map-stage:has(> .tiny-canvas-stage.has-sheet) > .schools-map-footer-bar,
+.schools-map-stage:has(> .tiny-canvas-stage.has-sheet:not([data-sheet=map])) > .map-explore-actions{display:none}
 .tb-cluster:not(.is-close):hover .tb-cluster-body{scale:1.12;transition:scale .15s}
 @media (prefers-reduced-motion:reduce){.tb-pin.is-selected::before{animation:none!important;opacity:.7}}
 .map-focus::before{content:"";position:absolute;inset:-46px -80px -34px -46px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 70% 75% at 30% 62%,#0b0e18d9,#0b0e1880 45%,transparent 72%)}
@@ -305,19 +331,19 @@ rep(`    if (activeDistrict && nextZ < cityFitZoom() * 2.2) focusDistrict(null);
 // título do distrito em foco
 rep(`    if (exitHint) exitHint.hidden = !activeDistrict;`, `    if (exitHint) exitHint.hidden = !activeDistrict;
     updateFocusTitle(null);
-    updateTouchControls();
-    if (sheetMode() && selectedSchool && !entries(selectedSchool).length) selectedSchool = null;`);
+    updateTouchControls();`);
 rep(`        highlightDistrictCard(hit?.id || null);`, `        highlightDistrictCard(hit?.id || null);
         updateFocusTitle(hit);`);
 rep(`<div class="tiny-curios" id="tiny-curios"></div>`, `<div class="tiny-curios" id="tiny-curios"></div>
       <div class="map-focus" id="map-focus" aria-live="polite"></div>
       <svg class="pin-leaders" id="pin-leaders" aria-hidden="true"></svg>`);
 // troca de distrito ao arrastar + abrir o distrito ao aproximar pela roda
-rep(`    if (isDragging) { constrainCam(cam); targetCam.cx = cam.cx; targetCam.cy = cam.cy; } else constrainCam(targetCam);`,
-    `    if (isDragging) { constrainCam(cam); targetCam.cx = cam.cx; targetCam.cy = cam.cy; } else constrainCam(targetCam);
+rep(`      cam.zoom += (targetCam.zoom - cam.zoom) * k;
+    }`, `      cam.zoom += (targetCam.zoom - cam.zoom) * k;
+    }
     maybeSwitchDistrict(now);`);
-rep(`    if (activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();`, `    if (!touchControls.matches && activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();
-    if (!touchControls.matches && !activeDistrict && nextZ > cityFitZoom() * 2.2) {
+rep(`    if (activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();`, `    if (!touchControls.matches && !sheetMode() && activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();
+    if (!touchControls.matches && !sheetMode() && !activeDistrict && nextZ > cityFitZoom() * 2.2) {
       const h = hitTestDistrict(wxBefore, wyBefore);
       if (h) { activeDistrict = h; selectedSchool = null; spiderKey = null; updateUI(); }
     }`);
@@ -328,9 +354,17 @@ rep(`let currentLang = "pt";`, fs.readFileSync(path.join(path.dirname(engineFile
 let currentLang = "pt";`);
 rep(`  document.title = t("pageTitle");`, `  document.title = t("pageTitle");
   xlApply(lang);`);
-// toque numa escola no mapa (celular): desce até os filmes
-rep(`        selectSchool(school, !isSpider);`, `        selectSchool(school, !isSpider);
+// O marcador abre a ficha no mapa móvel; a lista pode levar até a escola.
+rep(`        selectSchool(school, !isSpider);`, `        chooseSchool(school, !isSpider && !sheetMode());
         revealFilms();`);
+rep(`      btn.addEventListener("click", () => selectSchool(school, true));`,
+    `      btn.addEventListener("click", ev => {
+        chooseSchool(school);
+        if (ev.detail === 0 && sheetMode()) discovery.querySelector(".discovery-films").focus({preventScroll: true});
+      });`);
+rep(`      backList.addEventListener("click", () => {
+        selectedSchool = null;`, `      backList.addEventListener("click", () => {
+        selectedSchool = null;`);
 // no celular o município ocupa mais o quadro, e os rótulos dos distritos ficam menores
 rep(`    return Math.min((viewW * 0.86) / spanX, (viewH * 0.84) / spanY);`, `    const k = viewW < 560 ? 0.97 : 0.86;
     return Math.min((viewW * k) / spanX, (viewH * 0.84) / spanY);`);
@@ -353,8 +387,9 @@ rep(`        showTooltip((won ? "🏆 " : "") + school.name, sx, sy);`, `       
 // toque: no modo normal um dedo rola a página (o mapa só responde a dois dedos e a toques curtos)
 rep(`  stage.addEventListener("pointerdown", (ev) => {
     if (ev.target.closest("button")) return;`, `  stage.addEventListener("pointerdown", (ev) => {
-    if (ev.target.closest("button")) return;
-    if (ev.pointerType === "touch") return;`);
+    if (ev.target.closest("button, .map-district-nav, .map-discovery")) return;
+    if (ev.pointerType === "touch") return;
+    cancelDistrictPan();`);
 rep(`  stage.addEventListener("pointermove", (ev) => {
     const rect`, `  stage.addEventListener("pointermove", (ev) => {
     if (ev.pointerType === "touch") return;
@@ -362,10 +397,24 @@ rep(`  stage.addEventListener("pointermove", (ev) => {
 rep(`    if (!isDragging) return;
     isDragging = false;`, `    if (ev?.pointerType === "touch" || !isDragging) return;
     isDragging = false;`);
+rep(`      const rect = stage.getBoundingClientRect();
+      const [wx, wy] = screenToWorld(ev.clientX - rect.left, ev.clientY - rect.top);`,
+    `      const rect = stage.getBoundingClientRect();
+      if (sheetMode()) {
+        handleMapTap(ev.clientX - rect.left, ev.clientY - rect.top);
+        dragStart = null;
+        return;
+      }
+      const [wx, wy] = screenToWorld(ev.clientX - rect.left, ev.clientY - rect.top);`);
 rep(`  stage.addEventListener("wheel", (ev) => {
     ev.preventDefault();`, `  stage.addEventListener("wheel", (ev) => {
     if (touchControls.matches && !immersive()) return;
+    cancelDistrictPan();
     ev.preventDefault();`);
+rep(`      draggedDist = Math.hypot(dx, dy);`, `      draggedDist = Math.max(draggedDist, Math.hypot(dx, dy));
+      if (draggedDist > 8) noteDistrictPan();`);
+rep(`  stage.addEventListener("pointercancel", () => { isDragging = false;`,
+    `  stage.addEventListener("pointercancel", () => { cancelDistrictPan(); isDragging = false;`);
 // 3. câmera com projeção
 rep(`  const cityCx = (cityBbox[0] + cityBbox[2]) / 2;
   const cityCy = (cityBbox[1] + cityBbox[3]) / 2;`,
@@ -534,7 +583,7 @@ rep(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?`,
 rep(`    targetCam.zoom = nextZ;
     if (activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();`,
     `    targetCam.zoom = nextZ;
-    if (!touchControls.matches && activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();`);
+    if (!touchControls.matches && !sheetMode() && activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();`);
 // Enquadramento e marcadores dos distritos na barra móvel.
 rep(`    const list = schoolsIn(activeDistrict, true);
     if (list.length === 1) {`,
@@ -552,20 +601,16 @@ rep(`  function focusDistrict(area) {
 
 `,
     `  function focusDistrict(area) {
+    cancelDistrictPan();
     activeDistrict = area || null;
     selectedSchool = null;
     highlightedSchool = null;
-    previewDistrict = activeDistrict;
     spiderKey = null;
     hideTooltip();
     updateUI();
     fitCurrentView();
   }
 
-`);
-rep(`    const visibleSchools = schoolsIn(activeDistrict, true);
-`,
-    `    const visibleSchools = schoolsIn(pinDistrict, true);
 `);
 rep(`  function resizeCanvas() {
     const rect = stage.getBoundingClientRect();
@@ -586,7 +631,7 @@ rep(`  function resizeCanvas() {
 `,
     `  let canvasSized = false;
   function resizeCanvas() {
-    const atCityFit = !activeDistrict && !previewDistrict && (!canvasSized || targetCam.zoom <= cityFitZoom() * 1.02);
+    const atCityFit = !activeDistrict && (!canvasSized || targetCam.zoom <= cityFitZoom() * 1.02);
     const rect = stage.getBoundingClientRect();
     viewW = rect.width;
     viewH = rect.height;
@@ -605,31 +650,86 @@ rep(`  function resizeCanvas() {
   }
 
 `);
+rep(`  function selectSchool(school, shouldFly = true) {
+    selectedSchool = school;`, `  function selectSchool(school, shouldFly = true) {
+    cancelDistrictPan();
+    selectedSchool = school;`);
+rep(`  document.querySelector("#map-btn-in").addEventListener("click", () => {
+    targetCam.zoom`, `  document.querySelector("#map-btn-in").addEventListener("click", () => {
+    cancelDistrictPan();
+    targetCam.zoom`);
+rep(`  document.querySelector("#map-btn-out").addEventListener("click", () => {
+    const minZ`, `  document.querySelector("#map-btn-out").addEventListener("click", () => {
+    cancelDistrictPan();
+    const minZ`);
+rep(`  function fitCurrentView() {
+    spiderKey = null;`, `  function fitCurrentView() {
+    cancelDistrictPan();
+    spiderKey = null;`);
+// A consulta usa os filtros; a exploração mantém as escolas e todos os curtas disponíveis.
+rep(`  function entries(school) {
+    const year`, `  function entries(school, all = false) {
+    if (all) return school.films;
+    const year`);
+rep(`  function schoolsIn(area, ignoreSearch = false) {`,
+    `  function schoolsIn(area, ignoreSearch = false, all = false) {`);
+rep(`      if (!entries(school).length) return false;`, `      if (!entries(school, all).length) return false;`);
+rep(`  function renderPanel() {
+    const q = searchInput.value.trim();
+
+    if (selectedSchool && entries(selectedSchool).length) {
+      const school = selectedSchool;
+      const sFilms = entries(school);`,
+    `  function renderPanel() {
+    const mobile = sheetMode();
+    if (mobile && sheetState === "map") return;
+    const directory = mobile && sheetState === "directory";
+    const q = searchInput.value.trim();
+
+    if (!directory && selectedSchool && entries(selectedSchool, mobile).length) {
+      const school = selectedSchool;
+      const sFilms = entries(school, mobile);`);
+rep(`    if (!activeDistrict && !q) {`, `    if (!directory && !activeDistrict && !q) {`);
+rep(`    const frag = document.createDocumentFragment();
+    if (activeDistrict) {`, `    const frag = document.createDocumentFragment();
+    if (!directory && activeDistrict) {`);
+rep(`    const available = schoolsIn(activeDistrict);`, `    const available = schoolsIn(directory ? null : activeDistrict);
+    if (directory) available.sort((a, b) => a.name.localeCompare(b.name, currentLang));`);
+rep(`      element("h4", activeDistrict ? plural(available.length, "schoolSingular", "schoolPlural") : t("mapSearchHeading")),`,
+    `      element("h4", directory || activeDistrict ? plural(available.length, "schoolSingular", "schoolPlural") : t("mapSearchHeading")),`);
+rep(`school.area + (activeDistrict ? "" :`, `school.area + (!directory && activeDistrict ? "" :`);
+rep(`  searchInput.addEventListener("input", () => {
+    selectedSchool = null;`, `  searchInput.addEventListener("input", () => {
+    if (!sheetMode()) selectedSchool = null;`);
 rep(`  function syncOverlayPins(force = false) {
-    if (!activeDistrict) {
-      if (pinsLayer.childElementCount) pinsLayer.replaceChildren();
-      { const lv = section.querySelector("#pin-leaders"); if (lv && lv.childElementCount) lv.innerHTML = ""; }
-      activeSpiderVisual = null;
-      return;
-    }
-    const keyNow = \x60\${activeDistrict.id}|\${cam.cx.toFixed(1)}|\${cam.cy.toFixed(1)}|\${cam.zoom.toFixed(2)}|\${spiderKey||""}|\${selectedSchool?.name||""}|\${highlightedSchool?.name||""}|\${yearSelect.value}|\${awardedOnly.checked}\x60;
-`,
-    `  function syncOverlayPins(force = false) {
-    const pinDistrict = activeDistrict || (sheetMode() ? previewDistrict : null);
-    if (!pinDistrict) {
-      if (pinsLayer.childElementCount) pinsLayer.replaceChildren();
-      { const lv = section.querySelector("#pin-leaders"); if (lv && lv.childElementCount) lv.innerHTML = ""; }
-      lastPinRenderKey = "";
-      activeSpiderVisual = null;
-      return;
-    }
-    const keyNow = \x60\${pinDistrict.id}|\${!!activeDistrict}|\${cam.cx.toFixed(1)}|\${cam.cy.toFixed(1)}|\${cam.zoom.toFixed(2)}|\${spiderKey||""}|\${selectedSchool?.name||""}|\${highlightedSchool?.name||""}|\${yearSelect.value}|\${awardedOnly.checked}\x60;
-`);
-rep(`(landmarks || []).filter(lm => lm.district === activeDistrict.id)`,
-    `(landmarks || []).filter(lm => lm.district === activeDistrict?.id)`);
-rep(`    } else if (activeSpiderVisual) {`,
-    `    }
-    if (activeSpiderVisual) {`);
+    if (!activeDistrict) {`, `  function syncOverlayPins(force = false) {
+    const roaming = showMobileSchools();
+    if (!activeDistrict && !roaming) {
+      lastPinRenderKey = "";`);
+rep('const keyNow = `\${activeDistrict.id}|', 'const keyNow = `\${roaming ? "roaming" : activeDistrict.id}|');
+rep(`    (landmarks || []).filter(lm => lm.district === activeDistrict.id)`,
+    `    (landmarks || []).filter(lm => roaming || lm.district === activeDistrict.id)`);
+rep(`    const visibleSchools = schoolsIn(activeDistrict, true);`,
+    `    const visibleSchools = schoolsIn(roaming ? null : activeDistrict, true, roaming);`);
+rep(`    function addSchoolPin(school, sx, sy, isSpider = false) {
+      const sFilms = entries(school);`,
+    `    function addSchoolPin(school, sx, sy, isSpider = false) {
+      const sFilms = entries(school, roaming);`);
+rep(`      const hasAward = g.members.some(s => entries(s).some(f => f.awards?.length));`,
+    `      const hasAward = g.members.some(s => entries(s, roaming).some(f => f.awards?.length));`);
+rep(`    } else if (activeDistrict) {
+      {
+        const dim`,
+    `    } else if (activeDistrict) {
+      if (!sheetMode()) {
+        const dim`);
+rep(`    if (!activeDistrict) {
+      districts.forEach(d => {`,
+    `    if (!activeDistrict && !showMobileSchools()) {
+      districts.forEach(d => {`);
+rep(`        const dSchools = schoolsIn(d, true);`, `        const dSchools = schoolsIn(d, true, sheetMode());`);
+rep(`      const vis = schoolsIn(activeDistrict, true);`,
+    `      const vis = sheetMode() ? schoolsIn(null, true, true) : schoolsIn(activeDistrict, true);`);
 // 6. pins: se nada mudou além da câmera, só move os que já existem
 rep(`    if (spiderKey && !spiderFound) spiderKey = null;
     pinsLayer.replaceChildren(frag);`,
