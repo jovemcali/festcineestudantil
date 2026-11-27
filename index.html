@@ -1304,17 +1304,19 @@ main>section[id],.festival-footer>section[id]{scroll-margin-top:83px}
 .mini-plane{animation:mini-plane 3.6s ease-in-out infinite;transform-origin:24px 27px}
 @keyframes mini-plane{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-1.6px) rotate(2deg)}}
 .map-back-to-map{display:none}
-.map-touch-hint{position:absolute;left:50%;top:50%;z-index:40;translate:-50% -50%;max-width:78%;padding:10px 16px;border-radius:14px;background:#141722e6;color:#fff8ee;font:800 .8rem/1.35 Archivo,system-ui,sans-serif;text-align:center;box-shadow:0 10px 30px #0008;pointer-events:none;opacity:0;transition:opacity .25s}
-.map-touch-hint.is-on{opacity:1}
-.map-floating-controls .map-btn-full{display:none}
-@media(pointer:coarse){
+.map-touch-hint,.map-floating-controls .map-btn-full{display:none}
+@media(any-pointer:coarse){
   .schools-map-stage .tiny-canvas-stage{touch-action:pan-y}
-  .map-floating-controls .map-btn-full{display:grid}
+  .map-touch-hint{position:absolute;left:10px;bottom:16px;z-index:25;display:block;max-width:calc(100% - 150px);padding:7px 10px;border-radius:9px;background:#1d202ef2;color:#fff8ee;font:700 .75rem/1.35 Archivo,system-ui,sans-serif;pointer-events:none}
+  .tiny-canvas-stage.has-sheet .map-touch-hint{bottom:calc(var(--sh) + env(safe-area-inset-bottom,0px) + 10px);max-width:calc(100% - 20px)}
+  .tiny-canvas-stage.has-sheet:not([data-sheet=peek]) .map-touch-hint{display:none}
+  .tiny-canvas-stage .map-floating-controls .map-btn-full{display:block;justify-self:end;width:auto;min-height:44px;padding:0 12px;border-radius:12px;font-size:.8rem;white-space:nowrap}
   .is-compact .tb-pin{padding:12px}
   .tb-pin:active .tb-pin-body.tb-mini{scale:calc(var(--ps,1) * .92)}
 }
 .schools-map-stage .tiny-canvas-stage.is-immersive{position:fixed!important;inset:0;z-index:2147483000;min-height:0!important;height:100dvh;width:100vw;border-radius:0;touch-action:none}
-body.map-immersive{overflow:hidden}
+body.map-immersive{overflow:hidden;overscroll-behavior:none}
+.is-immersive .map-touch-hint{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .is-immersive .map-floating-controls{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 .is-immersive .map-focus{top:calc(10px + env(safe-area-inset-top,0px))}
 /* celular: mapa mais alto, controles menores embaixo à direita, título compacto no alto */
@@ -1369,26 +1371,31 @@ body.map-immersive{overflow:hidden}
 .tiny-canvas-stage.has-sheet[data-sheet=open]{--sh:56%}
 .tiny-canvas-stage.has-sheet[data-sheet=full]{--sh:86%}
 .tiny-canvas-stage .schools-map-panel.map-sheet{position:absolute;left:0;right:0;bottom:0;z-index:45;display:block;height:calc(var(--sh) + env(safe-area-inset-bottom,0px));max-height:none;margin:0;padding:0 12px calc(14px + env(safe-area-inset-bottom,0px));border:0;border-top:1px solid #ffffff2e;border-radius:18px 18px 0 0;background:#1d202e;box-shadow:0 -12px 30px #0009;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;cursor:auto;user-select:auto;transition:height .3s cubic-bezier(.2,.8,.2,1)}
-.tiny-canvas-stage[data-sheet=peek] .map-sheet{overflow:hidden}
-.map-sheet .sheet-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;min-height:80px;margin:0 -12px 6px;padding:16px 10px 8px;background:#1d202e;border-radius:18px 18px 0 0;touch-action:none;-webkit-tap-highlight-color:transparent}
-.map-sheet .sheet-grip{position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:#ffffff47;cursor:pointer}
+.tiny-canvas-stage[data-sheet=peek] .map-sheet{overflow:hidden;overscroll-behavior:auto}
+.map-sheet .sheet-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;min-height:80px;margin:0 -12px 6px;padding:16px 10px 8px;background:#1d202e;border-radius:18px 18px 0 0;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.map-sheet .sheet-grip{position:absolute;inset:0 25% auto;height:16px;touch-action:none;cursor:ns-resize}
+.map-sheet .sheet-grip::after{content:"";position:absolute;top:6px;left:50%;translate:-50% 0;width:40px;height:4px;border-radius:4px;background:#ffffff47}
 .map-sheet .cb-arrow{flex:none;display:grid;place-items:center;width:50px;height:50px;padding:0 0 3px;border:1px solid #f1b84b66;border-radius:14px;background:#f1b84b1f;color:#ffdf94;font:700 1.9rem/1 Archivo,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.map-sheet .cb-arrow:active{scale:.94;background:#f1b84b40}
-.map-sheet .cb-label{flex:1;min-width:0;display:grid;gap:2px;padding:4px 6px;border-radius:12px;text-align:center;cursor:pointer}
+.map-sheet .cb-arrow[hidden]{display:none}
+.map-sheet .cb-arrow[aria-disabled="true"]{opacity:.32;cursor:default}
+.map-sheet .cb-arrow[aria-disabled="false"]:active{scale:.94;background:#f1b84b40}
+.map-sheet .cb-label{flex:1;min-width:0;display:grid;gap:2px;min-height:44px;align-content:center;padding:4px 6px;border:0;border-radius:12px;background:transparent;text-align:center;cursor:pointer}
 .map-sheet .cb-label:active{background:#ffffff0d}
 .map-sheet .cb-title{color:#fffaf0;font:800 1.02rem/1.2 Archivo,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .map-sheet .cb-sub{color:#ffdf94;font:700 .72rem/1.25 Archivo,system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .map-sheet .sheet-chev{flex:none;display:grid;place-items:center;width:34px;height:50px;padding:0;border:0;border-radius:12px;background:#ffffff10;color:#ffdf94;cursor:pointer;transition:rotate .25s}
 .tiny-canvas-stage:not([data-sheet=peek]) .sheet-chev{rotate:180deg}
 .map-sheet .cb-label:focus-visible,.map-sheet .cb-arrow:focus-visible,.map-sheet .sheet-chev:focus-visible{outline:2px solid #ffdf94;outline-offset:2px}
-.map-sheet .map-back-to-map{display:none!important}
+.map-sheet .map-back-to-map,.map-sheet .district-step-btns{display:none!important}
 .map-sheet .sheet-head.has-school~.schools-map-panel-controls{display:none}
-.tiny-canvas-stage.has-sheet .map-focus,.tiny-canvas-stage.has-sheet .map-schoolnav,.tiny-canvas-stage.has-sheet #map-btn-in,.tiny-canvas-stage.has-sheet #map-btn-out{display:none!important}
+.tiny-canvas-stage.has-sheet .map-focus,.tiny-canvas-stage.has-sheet .map-schoolnav{display:none!important}
 .tiny-canvas-stage.has-sheet .map-floating-controls{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto!important;transition:opacity .2s}
-.tiny-canvas-stage.has-sheet .map-floating-controls button{width:46px;height:46px;border-radius:12px}
-.tiny-canvas-stage.has-sheet[data-sheet=full] .map-floating-controls,.tiny-canvas-stage.has-sheet[data-sheet=full] .map-back-big{opacity:0;pointer-events:none}
+.tiny-canvas-stage.has-sheet .map-floating-controls{display:grid;grid-template-columns:repeat(3,44px);justify-content:end;gap:4px;pointer-events:none}
+.tiny-canvas-stage.has-sheet .map-floating-controls button{width:44px;height:44px;border-radius:12px;pointer-events:auto}
+.tiny-canvas-stage.has-sheet .map-floating-controls .map-btn-full{grid-column:1/-1;width:auto;min-width:100%}
+.tiny-canvas-stage.has-sheet[data-sheet=full] .map-floating-controls,.tiny-canvas-stage.has-sheet[data-sheet=full] .map-back-big{visibility:hidden}
 .map-back-big{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:10px;z-index:44;display:none;min-height:46px;padding:0 18px;border:1px solid #f1b84b80;border-radius:999px;background:#1d202ef2;color:#ffdf94;font:800 1rem/1 Archivo,system-ui,sans-serif;box-shadow:0 6px 18px #0008;cursor:pointer;transition:opacity .2s;-webkit-tap-highlight-color:transparent}
-.map-back-big.is-on{display:block}
+.map-back-big.is-on{display:block;text-transform:capitalize}
 .map-back-big:active{scale:.96}
 @media (prefers-reduced-motion:reduce){.tiny-canvas-stage .schools-map-panel.map-sheet,.tiny-canvas-stage.has-sheet .map-floating-controls{transition:none}}
 .tb-cluster:not(.is-close):hover .tb-cluster-body{scale:1.12;transition:scale .15s}
@@ -5691,12 +5698,12 @@ const I18N = {
 // Um observador traduz também o que o site cria depois (programação, acervo, mapa).
 // Ordem das traduções: [en, it, es, fr, de]. Nomes próprios, escolas e títulos de filmes não entram.
 const XL_LANGS = ["en", "it", "es", "fr", "de"];
-Object.assign(I18N.pt, {mapBack: "Voltar", mapBarEnter: "toque para entrar", mapBarDistricts: "distritos · use as setas", mapBarFilms: "toque para ver os filmes", mapBarArrows: "use as setas", mapBarNone: "nenhuma escola com este filtro", mapSheetList: "ver lista", mapSheetToggle: "Abrir ou fechar a lista", mapPrevSchool: "Escola anterior", mapNextSchool: "Próxima escola", mapCloseSchool: "Fechar escola", mapSameBuilding: "mesmo prédio", mapTouchHint: "Use dois dedos para mover o mapa · ou ⤢ para tela cheia", mapEnterFull: "Explorar o mapa em tela cheia", mapExitFull: "Sair da tela cheia", mapBackToMap: "↑ Voltar ao mapa", mapPrevDistrict: "Distrito anterior", mapNextDistrict: "Próximo distrito", mapFocusCity: "Município · 6 distritos", mapFocusDistrict: "Distrito em foco", mapFocusHover: "Clique para abrir", mapFocusSede: "Sede", mapFocusSedeSub: "Centro e bairros", mapFocusBack: "← Todo o município", mapClusterOpen: "clique para abrir"});
-Object.assign(I18N.en, {mapBack: "Back", mapBarEnter: "tap to enter", mapBarDistricts: "districts · use the arrows", mapBarFilms: "tap to see the films", mapBarArrows: "use the arrows", mapBarNone: "no schools with this filter", mapSheetList: "see list", mapSheetToggle: "Open or close the list", mapPrevSchool: "Previous school", mapNextSchool: "Next school", mapCloseSchool: "Close school", mapSameBuilding: "same building", mapTouchHint: "Use two fingers to move the map · or ⤢ for full screen", mapEnterFull: "Explore the map full screen", mapExitFull: "Exit full screen", mapBackToMap: "↑ Back to the map", mapPrevDistrict: "Previous district", mapNextDistrict: "Next district", mapFocusCity: "Municipality · 6 districts", mapFocusDistrict: "District in focus", mapFocusHover: "Click to open", mapFocusSede: "Town center", mapFocusSedeSub: "Downtown and neighborhoods", mapFocusBack: "← Whole municipality", mapClusterOpen: "click to open"});
-Object.assign(I18N.it, {mapBack: "Indietro", mapBarEnter: "tocca per entrare", mapBarDistricts: "distretti · usa le frecce", mapBarFilms: "tocca per vedere i film", mapBarArrows: "usa le frecce", mapBarNone: "nessuna scuola con questo filtro", mapSheetList: "vedi elenco", mapSheetToggle: "Apri o chiudi l’elenco", mapPrevSchool: "Scuola precedente", mapNextSchool: "Scuola successiva", mapCloseSchool: "Chiudi scuola", mapSameBuilding: "stesso edificio", mapTouchHint: "Usa due dita per muovere la mappa · o ⤢ per lo schermo intero", mapEnterFull: "Esplora la mappa a schermo intero", mapExitFull: "Esci dallo schermo intero", mapBackToMap: "↑ Torna alla mappa", mapPrevDistrict: "Distretto precedente", mapNextDistrict: "Distretto successivo", mapFocusCity: "Comune · 6 distretti", mapFocusDistrict: "Distretto in primo piano", mapFocusHover: "Clicca per aprire", mapFocusSede: "Capoluogo", mapFocusSedeSub: "Centro e quartieri", mapFocusBack: "← Tutto il comune", mapClusterOpen: "clicca per aprire"});
-Object.assign(I18N.es, {mapBack: "Volver", mapBarEnter: "toca para entrar", mapBarDistricts: "distritos · usa las flechas", mapBarFilms: "toca para ver las películas", mapBarArrows: "usa las flechas", mapBarNone: "ninguna escuela con este filtro", mapSheetList: "ver lista", mapSheetToggle: "Abrir o cerrar la lista", mapPrevSchool: "Escuela anterior", mapNextSchool: "Siguiente escuela", mapCloseSchool: "Cerrar escuela", mapSameBuilding: "mismo edificio", mapTouchHint: "Usa dos dedos para mover el mapa · o ⤢ para pantalla completa", mapEnterFull: "Explorar el mapa en pantalla completa", mapExitFull: "Salir de pantalla completa", mapBackToMap: "↑ Volver al mapa", mapPrevDistrict: "Distrito anterior", mapNextDistrict: "Distrito siguiente", mapFocusCity: "Municipio · 6 distritos", mapFocusDistrict: "Distrito en foco", mapFocusHover: "Haz clic para abrir", mapFocusSede: "Sede", mapFocusSedeSub: "Centro y barrios", mapFocusBack: "← Todo el municipio", mapClusterOpen: "haz clic para abrir"});
-Object.assign(I18N.fr, {mapBack: "Retour", mapBarEnter: "touchez pour entrer", mapBarDistricts: "districts · utilisez les flèches", mapBarFilms: "touchez pour voir les films", mapBarArrows: "utilisez les flèches", mapBarNone: "aucune école avec ce filtre", mapSheetList: "voir la liste", mapSheetToggle: "Ouvrir ou fermer la liste", mapPrevSchool: "École précédente", mapNextSchool: "École suivante", mapCloseSchool: "Fermer l’école", mapSameBuilding: "même bâtiment", mapTouchHint: "Utilisez deux doigts pour déplacer la carte · ou ⤢ pour le plein écran", mapEnterFull: "Explorer la carte en plein écran", mapExitFull: "Quitter le plein écran", mapBackToMap: "↑ Retour à la carte", mapPrevDistrict: "District précédent", mapNextDistrict: "District suivant", mapFocusCity: "Commune · 6 districts", mapFocusDistrict: "District sélectionné", mapFocusHover: "Cliquez pour ouvrir", mapFocusSede: "Chef-lieu", mapFocusSedeSub: "Centre et quartiers", mapFocusBack: "← Toute la commune", mapClusterOpen: "cliquez pour ouvrir"});
-Object.assign(I18N.de, {mapBack: "Zurück", mapBarEnter: "zum Öffnen tippen", mapBarDistricts: "Bezirke · Pfeile benutzen", mapBarFilms: "tippen für die Filme", mapBarArrows: "Pfeile benutzen", mapBarNone: "keine Schule mit diesem Filter", mapSheetList: "Liste ansehen", mapSheetToggle: "Liste öffnen oder schließen", mapPrevSchool: "Vorherige Schule", mapNextSchool: "Nächste Schule", mapCloseSchool: "Schule schließen", mapSameBuilding: "gleiches Gebäude", mapTouchHint: "Mit zwei Fingern die Karte bewegen · oder ⤢ für Vollbild", mapEnterFull: "Karte im Vollbild erkunden", mapExitFull: "Vollbild verlassen", mapBackToMap: "↑ Zurück zur Karte", mapPrevDistrict: "Vorheriger Distrikt", mapNextDistrict: "Nächster Distrikt", mapFocusCity: "Gemeinde · 6 Distrikte", mapFocusDistrict: "Distrikt im Fokus", mapFocusHover: "Zum Öffnen klicken", mapFocusSede: "Hauptort", mapFocusSedeSub: "Zentrum und Viertel", mapFocusBack: "← Ganze Gemeinde", mapClusterOpen: "zum Öffnen klicken"});
+Object.assign(I18N.pt, {mapBack: "Voltar", mapBarEnter: "toque para entrar", mapBarDistricts: "distritos", mapBarFilms: "toque para ver os filmes", mapBarNone: "nenhuma escola com este filtro", mapSheetList: "ver lista", mapSheetToggle: "Abrir ou fechar a lista", mapPrevSchool: "Escola anterior", mapNextSchool: "Próxima escola", mapCloseSchool: "Fechar escola", mapSameBuilding: "mesmo prédio", mapTouchHint: "1 dedo rola a página. Use 2 dedos para mover ou dar zoom.", mapTouchFullHint: "Arraste com 1 dedo. Use a pinça para dar zoom.", mapEnterFull: "Explorar em tela cheia", mapExitFull: "Sair da tela cheia", mapBackToMap: "↑ Voltar ao mapa", mapPrevDistrict: "Distrito anterior", mapNextDistrict: "Próximo distrito", mapFocusCity: "Município · 6 distritos", mapFocusDistrict: "Distrito em foco", mapFocusHover: "Clique para abrir", mapFocusSede: "Sede", mapFocusSedeSub: "Centro e bairros", mapFocusBack: "← Todo o município", mapClusterOpen: "clique para abrir"});
+Object.assign(I18N.en, {mapBack: "Back", mapBarEnter: "tap to enter", mapBarDistricts: "districts", mapBarFilms: "tap to see the films", mapBarNone: "no schools with this filter", mapSheetList: "see list", mapSheetToggle: "Open or close the list", mapPrevSchool: "Previous school", mapNextSchool: "Next school", mapCloseSchool: "Close school", mapSameBuilding: "same building", mapTouchHint: "One finger scrolls the page. Use two to move or zoom.", mapTouchFullHint: "Drag with one finger. Pinch to zoom.", mapEnterFull: "Explore full screen", mapExitFull: "Exit full screen", mapBackToMap: "↑ Back to the map", mapPrevDistrict: "Previous district", mapNextDistrict: "Next district", mapFocusCity: "Municipality · 6 districts", mapFocusDistrict: "District in focus", mapFocusHover: "Click to open", mapFocusSede: "Town center", mapFocusSedeSub: "Downtown and neighborhoods", mapFocusBack: "← Whole municipality", mapClusterOpen: "click to open"});
+Object.assign(I18N.it, {mapBack: "Indietro", mapBarEnter: "tocca per entrare", mapBarDistricts: "distretti", mapBarFilms: "tocca per vedere i film", mapBarNone: "nessuna scuola con questo filtro", mapSheetList: "vedi elenco", mapSheetToggle: "Apri o chiudi l’elenco", mapPrevSchool: "Scuola precedente", mapNextSchool: "Scuola successiva", mapCloseSchool: "Chiudi scuola", mapSameBuilding: "stesso edificio", mapTouchHint: "Un dito scorre la pagina. Usane due per spostare o zoomare.", mapTouchFullHint: "Trascina con un dito. Usa due dita per lo zoom.", mapEnterFull: "Esplora a schermo intero", mapExitFull: "Esci da schermo intero", mapBackToMap: "↑ Torna alla mappa", mapPrevDistrict: "Distretto precedente", mapNextDistrict: "Distretto successivo", mapFocusCity: "Comune · 6 distretti", mapFocusDistrict: "Distretto in primo piano", mapFocusHover: "Clicca per aprire", mapFocusSede: "Capoluogo", mapFocusSedeSub: "Centro e quartieri", mapFocusBack: "← Tutto il comune", mapClusterOpen: "clicca per aprire"});
+Object.assign(I18N.es, {mapBack: "Volver", mapBarEnter: "toca para entrar", mapBarDistricts: "distritos", mapBarFilms: "toca para ver las películas", mapBarNone: "ninguna escuela con este filtro", mapSheetList: "ver lista", mapSheetToggle: "Abrir o cerrar la lista", mapPrevSchool: "Escuela anterior", mapNextSchool: "Siguiente escuela", mapCloseSchool: "Cerrar escuela", mapSameBuilding: "mismo edificio", mapTouchHint: "Un dedo desplaza la página. Usa dos para mover o ampliar el mapa.", mapTouchFullHint: "Arrastra con un dedo. Pellizca para hacer zoom.", mapEnterFull: "Explorar a pantalla completa", mapExitFull: "Salir de pantalla completa", mapBackToMap: "↑ Volver al mapa", mapPrevDistrict: "Distrito anterior", mapNextDistrict: "Distrito siguiente", mapFocusCity: "Municipio · 6 distritos", mapFocusDistrict: "Distrito en foco", mapFocusHover: "Haz clic para abrir", mapFocusSede: "Sede", mapFocusSedeSub: "Centro y barrios", mapFocusBack: "← Todo el municipio", mapClusterOpen: "haz clic para abrir"});
+Object.assign(I18N.fr, {mapBack: "Retour", mapBarEnter: "touchez pour entrer", mapBarDistricts: "districts", mapBarFilms: "touchez pour voir les films", mapBarNone: "aucune école avec ce filtre", mapSheetList: "voir la liste", mapSheetToggle: "Ouvrir ou fermer la liste", mapPrevSchool: "École précédente", mapNextSchool: "École suivante", mapCloseSchool: "Fermer l’école", mapSameBuilding: "même bâtiment", mapTouchHint: "Un doigt fait défiler la page. Utilisez-en deux pour déplacer ou zoomer.", mapTouchFullHint: "Glissez avec un doigt. Pincez pour zoomer.", mapEnterFull: "Explorer en plein écran", mapExitFull: "Quitter le plein écran", mapBackToMap: "↑ Retour à la carte", mapPrevDistrict: "District précédent", mapNextDistrict: "District suivant", mapFocusCity: "Commune · 6 districts", mapFocusDistrict: "District sélectionné", mapFocusHover: "Cliquez pour ouvrir", mapFocusSede: "Chef-lieu", mapFocusSedeSub: "Centre et quartiers", mapFocusBack: "← Toute la commune", mapClusterOpen: "cliquez pour ouvrir"});
+Object.assign(I18N.de, {mapBack: "Zurück", mapBarEnter: "zum Öffnen tippen", mapBarDistricts: "Bezirke", mapBarFilms: "tippen für die Filme", mapBarNone: "keine Schule mit diesem Filter", mapSheetList: "Liste ansehen", mapSheetToggle: "Liste öffnen oder schließen", mapPrevSchool: "Vorherige Schule", mapNextSchool: "Nächste Schule", mapCloseSchool: "Schule schließen", mapSameBuilding: "gleiches Gebäude", mapTouchHint: "Ein Finger scrollt die Seite. Zwei Finger verschieben oder zoomen die Karte.", mapTouchFullHint: "Mit einem Finger ziehen. Mit zwei Fingern zoomen.", mapEnterFull: "Im Vollbild erkunden", mapExitFull: "Vollbild verlassen", mapBackToMap: "↑ Zurück zur Karte", mapPrevDistrict: "Vorheriger Distrikt", mapNextDistrict: "Nächster Distrikt", mapFocusCity: "Gemeinde · 6 Distrikte", mapFocusDistrict: "Distrikt im Fokus", mapFocusHover: "Zum Öffnen klicken", mapFocusSede: "Hauptort", mapFocusSedeSub: "Zentrum und Viertel", mapFocusBack: "← Ganze Gemeinde", mapClusterOpen: "zum Öffnen klicken"});
 
 const XL = {
   // navegação e acessibilidade
@@ -7480,79 +7487,89 @@ function setupSchoolsMap() {
     }
   }
 
-  // ---------- celular: um dedo rola a página; dois dedos movem e dão zoom; tela cheia para explorar ----------
+  // No mapa embutido, um dedo rola a página e dois dedos exploram o mapa.
+  const touchControls = matchMedia("(any-pointer: coarse)");
   const hintEl = element("div"); hintEl.className = "map-touch-hint"; stage.append(hintEl);
-  let hintTimer = 0;
-  function showTouchHint() {
-    hintEl.textContent = t("mapTouchHint");
-    hintEl.classList.add("is-on"); clearTimeout(hintTimer); hintTimer = setTimeout(() => hintEl.classList.remove("is-on"), 1700);
+  const controls = section.querySelector(".map-floating-controls");
+  const fullButton = element("button"); fullButton.type = "button"; fullButton.className = "map-btn-full";
+  controls.prepend(fullButton);
+  const immersive = () => stage.classList.contains("is-immersive");
+  function updateTouchControls() {
+    const on = immersive();
+    hintEl.textContent = t(on ? "mapTouchFullHint" : "mapTouchHint");
+    fullButton.textContent = on ? t("mapExitFull") : t("mapEnterFull");
+    fullButton.setAttribute("aria-pressed", String(on));
   }
+  function setImmersive(on) {
+    if (on === immersive()) return;
+    stage.classList.toggle("is-immersive", on);
+    document.body.classList.toggle("map-immersive", on);
+    setSheet("peek");
+    updateTouchControls();
+  }
+  fullButton.addEventListener("click", () => setImmersive(!immersive()));
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape" && immersive()) { ev.stopImmediatePropagation(); setImmersive(false); }
+  }, true);
+  touchControls.addEventListener("change", () => { if (!touchControls.matches) setImmersive(false); });
+
   function handleMapTap(sx, sy) {
+    if (spiderKey) { spiderKey = null; lastPinRenderKey = ""; syncOverlayPins(true); return true; }
     const [wx, wy] = screenToWorld(sx, sy), hit = hitTestDistrict(wx, wy);
-    if (!activeDistrict) { if (hit) focusDistrict(hit); return; }
-    if (spiderKey) { spiderKey = null; lastPinRenderKey = ""; syncOverlayPins(true); return; }
-    if (hit && hit.id !== activeDistrict.id) focusDistrict(hit);
-    else if (hit) targetCam = {cx: wx, cy: wy, zoom: Math.min(34, targetCam.zoom * 1.7)};
-    else focusDistrict(null);
+    if (!hit || hit === activeDistrict) return false;
+    focusDistrict(hit);
+    return true;
   }
-  let touchStart = null, pinch = null, hintShownFor = null;
-  const local = tch => { const r = stage.getBoundingClientRect(); return [tch.clientX - r.left, tch.clientY - r.top]; };
-  stage.addEventListener("touchstart", e => {
-    if (e.target.closest("button")) { touchStart = null; return; }
-    if (e.touches.length === 2) {
-      const [a, b] = [local(e.touches[0]), local(e.touches[1])], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, zoom: cam.zoom, w: screenToWorld(mid[0], mid[1])};
-      touchStart = null; e.preventDefault();
-    } else if (e.touches.length === 1) touchStart = {p: local(e.touches[0]), t: performance.now(), moved: false};
-  }, {passive: false});
-  stage.addEventListener("touchmove", e => {
-    if (pinch && e.touches.length === 2) {
-      e.preventDefault();
-      const [a, b] = [local(e.touches[0]), local(e.touches[1])], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const z = Math.max(cityFitZoom() * 0.97, Math.min(34, pinch.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d));
-      const [ux, uy] = unproj((mid[0] - viewW / 2) / z, (mid[1] - viewH / 2) / z);
-      cam.zoom = targetCam.zoom = z; cam.cx = targetCam.cx = pinch.w[0] - ux; cam.cy = targetCam.cy = pinch.w[1] - uy;
-      lastPanAt = performance.now();
-      return;
+  let touchStart = null, pinch = null;
+  const local = touch => { const r = stage.getBoundingClientRect(); return [touch.clientX - r.left, touch.clientY - r.top]; };
+  function touchPair(touches) {
+    const [ax, ay] = local(touches[0]), [bx, by] = local(touches[1]);
+    return {x: (ax + bx) / 2, y: (ay + by) / 2, distance: Math.hypot(ax - bx, ay - by)};
+  }
+  function moveTouchCamera(x, y, zoom, [wx, wy]) {
+    const [dx, dy] = unproj((x - viewW / 2) / zoom, (y - viewH / 2) / zoom);
+    Object.assign(cam, constrainCam({cx: wx - dx, cy: wy - dy, zoom}));
+    Object.assign(targetCam, cam);
+    hideTooltip();
+  }
+  stage.addEventListener("touchstart", ev => {
+    lastPanAt = -Infinity;
+    touchStart = null; pinch = null;
+    if (ev.touches.length === 2 && Array.from(ev.touches).every(touch =>
+      stage.contains(touch.target) && !touch.target.closest(".map-sheet, .map-floating-controls, .map-back-big"))) {
+      const {x, y, distance} = touchPair(ev.touches);
+      pinch = {distance: Math.max(1, distance), zoom: cam.zoom, point: screenToWorld(x, y)};
+      if (ev.cancelable) ev.preventDefault();
+    } else if (ev.touches.length === 1 && !ev.target.closest("button, a")) {
+      const [x, y] = local(ev.touches[0]);
+      touchStart = {x, y, point: screenToWorld(x, y), time: performance.now(), moved: false};
     }
-    if (touchStart && e.touches.length === 1) {
-      const p = local(e.touches[0]);
-      if (!touchStart.moved && Math.hypot(p[0] - touchStart.p[0], p[1] - touchStart.p[1]) > 10) {
-        touchStart.moved = true;
-        if (!stage.classList.contains("is-immersive") && hintShownFor !== touchStart) { hintShownFor = touchStart; showTouchHint(); }
+  }, {passive: false});
+  stage.addEventListener("touchmove", ev => {
+    if (!ev.cancelable) { touchStart = null; pinch = null; return; }
+    if (pinch && ev.touches.length === 2) {
+      ev.preventDefault();
+      const {x, y, distance} = touchPair(ev.touches);
+      const zoom = Math.max(cityFitZoom() * 0.97, Math.min(34, pinch.zoom * distance / pinch.distance));
+      moveTouchCamera(x, y, zoom, pinch.point);
+    } else if (touchStart && ev.touches.length === 1) {
+      const [x, y] = local(ev.touches[0]);
+      if (Math.hypot(x - touchStart.x, y - touchStart.y) > 8) touchStart.moved = true;
+      if (touchStart.moved && immersive()) {
+        ev.preventDefault();
+        moveTouchCamera(x, y, cam.zoom, touchStart.point);
       }
     }
   }, {passive: false});
-  stage.addEventListener("touchend", e => {
-    if (pinch && e.touches.length < 2) {
-      pinch = null;
-      const fit = cityFitZoom(), [wx, wy] = screenToWorld(viewW / 2, viewH / 2);
-      if (activeDistrict && cam.zoom < fit * 1.6) releaseDistrict();
-      else if (!activeDistrict && cam.zoom > fit * 2.2) { const h = hitTestDistrict(wx, wy); if (h) { activeDistrict = h; selectedSchool = null; spiderKey = null; updateUI(); } }
+  stage.addEventListener("touchend", ev => {
+    if (touchStart && ev.cancelable) {
+      const {x, y, time, moved} = touchStart;
+      if ((moved && immersive()) || (!moved && performance.now() - time < 350 && handleMapTap(x, y))) ev.preventDefault();
     }
-    if (touchStart && !touchStart.moved && performance.now() - touchStart.t < 350 && !stage.classList.contains("is-immersive")) {
-      handleMapTap(touchStart.p[0], touchStart.p[1]);
-    }
-    touchStart = null;
-  });
-  // tela cheia (no celular): um dedo arrasta o mapa
-  {
-    const controls = section.querySelector(".map-floating-controls");
-    if (controls) {
-      const fb = element("button"); fb.type = "button"; fb.className = "map-btn-full";
-      const setLabel = () => { const on = stage.classList.contains("is-immersive"); fb.textContent = on ? "✕" : "⤢"; fb.setAttribute("aria-label", t(on ? "mapExitFull" : "mapEnterFull")); fb.title = fb.getAttribute("aria-label"); };
-      fb.addEventListener("click", ev => {
-        ev.stopPropagation();
-        const on = !stage.classList.contains("is-immersive");
-        stage.classList.toggle("is-immersive", on); document.body.classList.toggle("map-immersive", on);
-        setLabel(); lastPinRenderKey = "";
-        if (navigator.vibrate) try { navigator.vibrate(8); } catch (_e) {}
-      });
-      controls.prepend(fb); setLabel();
-      document.addEventListener("keydown", ev => { if (ev.key === "Escape" && stage.classList.contains("is-immersive")) fb.click(); });
-      window.__festcineFullLabel = setLabel;
-    }
-  }
+    touchStart = null; pinch = null;
+  }, {passive: false});
+  stage.addEventListener("touchcancel", () => { touchStart = null; pinch = null; });
+
   // ---------- com uma escola aberta: ‹ anterior · próxima › e ✕ sair, no topo do mapa ----------
   const schoolNav = element("div"); schoolNav.className = "map-schoolnav"; stage.append(schoolNav);
   let schoolNavKey = "";
@@ -7575,9 +7592,9 @@ function setupSchoolsMap() {
     closeSchool();
   });
   // ---------- celular: barra de comando (‹ nome ›) + gaveta com lista e filmes, dentro do próprio mapa ----------
-  // município: setas passam pelos distritos · distrito: setas passam pelas escolas · escola: setas trocam a escola
+  // As setas percorrem os distritos na visão geral e as escolas dentro de um distrito.
   var sheetMQ = matchMedia("(max-width: 640px)"), sheetPanel = section.querySelector(".schools-map-panel"), sheetHome = sheetPanel && sheetPanel.parentNode;
-  var sheetHead = null, sheetState = "peek", sheetKey = "", sheetSel = null, sheetDist = null, previewDistrict = null, backBtn = null;
+  var sheetHead = null, sheetState = "peek", sheetKey = "", sheetSel = null, sheetDist = null, previewDistrict = null, sheetSchool = null, backBtn = null;
   function sheetMode() { return !!(sheetHead && sheetPanel && sheetPanel.parentNode === stage); }
   function setSheet(st) {
     if (!sheetMode()) return;
@@ -7587,69 +7604,80 @@ function setupSchoolsMap() {
     if (st === "peek") sheetPanel.scrollTop = 0;
   }
   function dName(d) { return d.id === "barradopirai" ? t("mapFocusSede") : d.name; }
-  function flyTo(pt, zoom) { targetCam = {cx: pt[0], cy: pt[1], zoom}; lastPanAt = performance.now(); }
-  // no celular o distrito abre bem perto, no miolo onde ficam as escolas (não no distrito inteiro)
-  function fitDistrictCore() {
-    const list = schoolsIn(activeDistrict, true);
-    if (list.length < 3) return;
-    const P = list.map(s => proj(s.point[0], s.point[1])), med = i => P.map(p => p[i]).sort((a, b) => a - b)[P.length >> 1];
-    const mx = med(0), my = med(1);
-    const keep = P.map(p => [p, Math.hypot(p[0] - mx, p[1] - my)]).sort((a, b) => a[1] - b[1]).slice(0, Math.max(3, Math.ceil(P.length * 0.75))).map(x => x[0]);
-    const xs = keep.map(p => p[0]), ys = keep.map(p => p[1]);
-    const availH = viewH - 150, spanX = Math.max(Math.max(...xs) - Math.min(...xs), 10), spanY = Math.max(Math.max(...ys) - Math.min(...ys), 8);
-    const z = Math.max(cityFitZoom() * 4.5, Math.min(16, (viewW * 0.84) / spanX, (availH * 0.84) / spanY));
-    flyTo(unproj((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2 + 10 / z), z);
+  function flyTo(pt, zoom) { targetCam = {cx: pt[0], cy: pt[1], zoom}; }
+  function fitSheetDistrict(district) {
+    const schools = schoolsIn(district, true);
+    const baseZoom = cityFitZoom();
+    if (!schools.length) {
+      flyTo(district.anchor, baseZoom * 1.6);
+      return;
+    }
+    const points = schools.map(s => proj(...s.point));
+    const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+    const left = Math.min(...xs), right = Math.max(...xs);
+    const top = Math.min(...ys), bottom = Math.max(...ys);
+    const mapHeight = Math.max(100, viewH - 130); // espaço acima da barra recolhida
+    const zoom = Math.max(baseZoom, Math.min(12, viewW * 0.76 / Math.max(right - left, 24), mapHeight * 0.78 / Math.max(bottom - top, 18)));
+    flyTo(unproj((left + right) / 2, (top + bottom) / 2 + 28 / zoom), zoom);
   }
   function goBack() {
     if (selectedSchool) {
-      const d = activeDistrict, list = schoolsIn(d, true);
-      if (list.length <= 1) { previewDistrict = d; focusDistrict(null); hoveredDistrict = d; return; }
-      highlightedSchool = selectedSchool; closeSchool(); fitDistrictCore();
+      highlightedSchool = sheetSchool = selectedSchool;
+      closeSchool();
+      fitCurrentView();
     } else if (activeDistrict) {
-      const d = activeDistrict; previewDistrict = d; highlightedSchool = null; focusDistrict(null); hoveredDistrict = d;
+      const district = activeDistrict;
+      focusDistrict(null);
+      previewDistrict = hoveredDistrict = district;
     }
   }
+  function sheetNavigation() {
+    const list = activeDistrict ? schoolsIn(activeDistrict, true) : districts;
+    const current = activeDistrict ? selectedSchool || sheetSchool : previewDistrict;
+    return {list, index: list.indexOf(current)};
+  }
   function stepBar(delta) {
+    syncSheet();
+    const {list, index} = sheetNavigation();
+    const destination = list[index + delta];
+    if (!destination) return;
     if (!activeDistrict) {
-      const n = districts.length, i = previewDistrict ? districts.indexOf(previewDistrict) : (delta > 0 ? -1 : 0), d = districts[(i + delta + n) % n];
-      previewDistrict = d; hoveredDistrict = d;
-      flyTo(d.anchor, cityFitZoom() * 1.6);
+      previewDistrict = hoveredDistrict = destination;
+      spiderKey = null;
+      fitSheetDistrict(destination);
+    } else if (selectedSchool && index >= 0) {
+      selectSchool(destination);
     } else {
-      const list = schoolsIn(activeDistrict, true), n = list.length;
-      if (!n) return;
-      const cur = selectedSchool || highlightedSchool, i = cur ? list.indexOf(cur) : (delta > 0 ? -1 : 0), s = list[(i + delta + n) % n];
-      if (selectedSchool) { selectSchool(s); return; }
-      highlightedSchool = s; spiderKey = null;
+      highlightedSchool = sheetSchool = destination;
+      spiderKey = null;
       const z = Math.max(targetCam.zoom, 15.5);
-      flyTo(s.point, z);
-      const close = list.filter(o => Math.hypot((o.point[0] - s.point[0]) * z, (o.point[1] - s.point[1]) * z) < 38);
+      flyTo(destination.point, z);
+      const close = list.filter(s => Math.hypot((s.point[0] - destination.point[0]) * z, (s.point[1] - destination.point[1]) * z) < 38);
       if (close.length >= 2) spiderKey = groupKey(close);
       lastPinRenderKey = "";
     }
+    syncSheet();
     if (navigator.vibrate) try { navigator.vibrate(6); } catch (_e) {}
   }
   function tapLabel() {
-    if (!activeDistrict) { if (previewDistrict) focusDistrict(previewDistrict); else stepBar(1); }
-    else if (selectedSchool) setSheet(sheetState === "peek" ? "open" : "peek");
-    else if (highlightedSchool && schoolsIn(activeDistrict, true).includes(highlightedSchool)) selectSchool(highlightedSchool);
-    else stepBar(1);
+    const {list, index} = sheetNavigation();
+    if (!activeDistrict && previewDistrict) focusDistrict(previewDistrict);
+    else if (activeDistrict && !selectedSchool && index >= 0) selectSchool(list[index]);
+    else setSheet(sheetState === "peek" ? "open" : "peek");
   }
   function syncSheet() {
     if (!sheetMode()) return;
     if (activeDistrict !== sheetDist) {
-      const was = sheetDist, sc = selectedSchool; sheetDist = activeDistrict;
-      if (activeDistrict) {
-        previewDistrict = activeDistrict;
-        if (!sc || sc.district !== activeDistrict.id) highlightedSchool = null;
-        const list = schoolsIn(activeDistrict, true);
-        if (!was && !sc && list.length === 1) selectSchool(list[0]); // distrito de uma escola só: abre a escola direto
-        else if (!sc) fitDistrictCore();
-      }
+      sheetDist = activeDistrict;
+      sheetSchool = null;
+      if (activeDistrict) previewDistrict = activeDistrict;
       if (!selectedSchool) setSheet("peek");
     }
     if (selectedSchool !== sheetSel) {
       const s = selectedSchool, was = sheetSel; sheetSel = s;
       if (s) {
+        sheetSchool = s;
+        sheetPanel.scrollTop = 0;
         if (sheetState === "peek") setSheet("open");
         // a escola fica no pedaço de mapa que sobra acima da gaveta
         if (Math.abs(targetCam.cx - s.point[0]) < 1e-6 && Math.abs(targetCam.cy - s.point[1]) < 1e-6) {
@@ -7658,27 +7686,42 @@ function setupSchoolsMap() {
         }
       } else if (was) setSheet("peek");
     }
-    const s = selectedSchool, hl = highlightedSchool;
-    const key = [currentLang, activeDistrict && activeDistrict.id, previewDistrict && previewDistrict.id, s && s.name, hl && hl.name, yearSelect.value, awardedOnly.checked].join("|");
+    const key = [currentLang, activeDistrict?.id, previewDistrict?.id, selectedSchool?.name, sheetSchool?.name, yearSelect.value, awardedOnly.checked].join("|");
     if (key === sheetKey) return;
     sheetKey = key;
+    const {list, index} = sheetNavigation();
+    const position = index >= 0 && list.length > 1 ? (index + 1) + "/" + list.length + " · " : "";
+    const school = activeDistrict ? list[index] : null;
     let title, sub;
     if (!activeDistrict) {
-      if (previewDistrict) { title = dName(previewDistrict); sub = plural(schoolsIn(previewDistrict, true).length, "schoolSingular", "schoolPlural") + " · " + t("mapBarEnter"); }
-      else { title = "Barra do Piraí"; sub = districts.length + " " + t("mapBarDistricts"); }
+      title = previewDistrict ? dName(previewDistrict) : "Barra do Piraí";
+      sub = previewDistrict
+        ? position + plural(schoolsIn(previewDistrict, true).length, "schoolSingular", "schoolPlural") + " · " + t("mapBarEnter")
+        : list.length + " " + t("mapBarDistricts") + " · " + t("mapSheetList");
+    } else if (selectedSchool && school) {
+      title = shortName(school);
+      sub = position + plural(entries(school).length, "shortSingular", "shortPlural");
     } else {
-      const list = schoolsIn(activeDistrict, true);
-      if (s) { const i = list.indexOf(s); title = shortName(s); sub = (i >= 0 ? (i + 1) + "/" + list.length + " · " : "") + plural(entries(s).length, "shortSingular", "shortPlural"); }
-      else if (hl && list.includes(hl)) { title = shortName(hl); sub = plural(entries(hl).length, "shortSingular", "shortPlural") + " · " + t("mapBarFilms"); }
-      else { title = dName(activeDistrict); sub = list.length ? plural(list.length, "schoolSingular", "schoolPlural") + " · " + t("mapBarArrows") : t("mapBarNone"); }
+      title = dName(activeDistrict);
+      if (school) sub = position + shortName(school) + " · " + t("mapBarFilms");
+      else sub = list.length ? plural(list.length, "schoolSingular", "schoolPlural") + " · " + t("mapSheetList") : t("mapBarNone");
     }
-    sheetHead.classList.toggle("has-school", !!s);
+    sheetHead.classList.toggle("has-school", !!selectedSchool);
     sheetHead.querySelector(".cb-title").textContent = title;
     sheetHead.querySelector(".cb-sub").textContent = sub;
-    sheetHead.querySelector(".cb-prev").setAttribute("aria-label", t(activeDistrict ? "mapPrevSchool" : "mapPrevDistrict"));
-    sheetHead.querySelector(".cb-next").setAttribute("aria-label", t(activeDistrict ? "mapNextSchool" : "mapNextDistrict"));
+    for (const [selector, delta, label] of [
+      [".cb-prev", -1, activeDistrict ? "mapPrevSchool" : "mapPrevDistrict"],
+      [".cb-next", 1, activeDistrict ? "mapNextSchool" : "mapNextDistrict"]
+    ]) {
+      const button = sheetHead.querySelector(selector);
+      const destination = list[index + delta];
+      button.hidden = list.length < 2;
+      button.setAttribute("aria-disabled", String(!destination));
+      button.setAttribute("aria-label", t(label) + (destination ? " · " + (activeDistrict ? shortName(destination) : dName(destination)) : ""));
+    }
     sheetHead.querySelector(".cb-list").setAttribute("aria-label", t("mapSheetToggle"));
-    backBtn.textContent = "← " + t("mapBack");
+    backBtn.textContent = "‹ " + t(selectedSchool ? "schoolPlural" : "mapBarDistricts");
+    backBtn.setAttribute("aria-label", t(selectedSchool ? "mapBackList" : "mapAllDistrictsBack").replace(/^←\s*/, ""));
     backBtn.classList.toggle("is-on", !!activeDistrict);
   }
   function applySheetMode() {
@@ -7688,18 +7731,19 @@ function setupSchoolsMap() {
     if (want) {
       if (!sheetHead) {
         sheetHead = element("div"); sheetHead.className = "sheet-head";
-        sheetHead.innerHTML = '<span class="sheet-grip" aria-hidden="true"></span><button type="button" class="cb-arrow cb-prev">‹</button><div class="cb-label" role="button" tabindex="0"><b class="cb-title"></b><span class="cb-sub"></span></div><button type="button" class="cb-arrow cb-next">›</button><button type="button" class="cb-list sheet-chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>';
+        sheetHead.innerHTML = '<span class="sheet-grip" aria-hidden="true"></span><button type="button" class="cb-arrow cb-prev">‹</button><button type="button" class="cb-label"><b class="cb-title"></b><span class="cb-sub"></span></button><button type="button" class="cb-arrow cb-next">›</button><button type="button" class="cb-list sheet-chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>';
         sheetHead.querySelector(".cb-prev").addEventListener("click", ev => { ev.stopPropagation(); stepBar(-1); });
         sheetHead.querySelector(".cb-next").addEventListener("click", ev => { ev.stopPropagation(); stepBar(1); });
         sheetHead.querySelector(".cb-list").addEventListener("click", ev => { ev.stopPropagation(); setSheet(sheetState === "peek" ? "open" : "peek"); });
         const lbl = sheetHead.querySelector(".cb-label");
         lbl.addEventListener("click", ev => { ev.stopPropagation(); tapLabel(); });
-        lbl.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tapLabel(); } });
-        // arrastar a barra para cima/baixo abre e fecha a gaveta
+        // Arrastar a alça expande ou recolhe a gaveta. O resto da barra aceita rolagem.
+        const grip = sheetHead.querySelector(".sheet-grip");
         let y0 = null, moved = false;
-        sheetHead.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; moved = false; }, {passive: true});
-        sheetHead.addEventListener("touchmove", e => { if (y0 != null && Math.abs(e.touches[0].clientY - y0) > 10) moved = true; if (moved) e.preventDefault(); }, {passive: false});
-        sheetHead.addEventListener("touchend", e => {
+        grip.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; moved = false; }, {passive: true});
+        grip.addEventListener("touchmove", e => { if (y0 != null && Math.abs(e.touches[0].clientY - y0) > 10) moved = true; if (moved) e.preventDefault(); }, {passive: false});
+        grip.addEventListener("touchcancel", () => { y0 = null; });
+        grip.addEventListener("touchend", e => {
           if (y0 == null) return;
           const dy = e.changedTouches[0].clientY - y0; y0 = null;
           if (!moved) return;
@@ -7710,7 +7754,7 @@ function setupSchoolsMap() {
         });
         sheetHead.addEventListener("click", ev => { if (ev.target === sheetHead || ev.target.classList.contains("sheet-grip")) setSheet(sheetState === "peek" ? "open" : "peek"); });
         // o que acontece na gaveta não mexe no mapa
-        ["touchstart", "touchmove", "touchend", "pointerdown", "pointermove", "pointerup", "wheel", "dblclick", "keydown"].forEach(type =>
+        ["touchstart", "touchmove", "touchend", "touchcancel", "pointerdown", "pointermove", "pointerup", "wheel", "dblclick", "keydown"].forEach(type =>
           sheetPanel.addEventListener(type, ev => ev.stopPropagation(), {passive: true}));
         backBtn = element("button"); backBtn.type = "button"; backBtn.className = "map-back-big";
         backBtn.addEventListener("click", ev => { ev.stopPropagation(); goBack(); });
@@ -7719,7 +7763,7 @@ function setupSchoolsMap() {
       sheetPanel.classList.add("map-sheet");
       stage.append(sheetPanel, backBtn);
       stage.classList.add("has-sheet");
-      sheetKey = ""; sheetSel = selectedSchool; sheetDist = activeDistrict; previewDistrict = activeDistrict;
+      sheetKey = ""; sheetSel = sheetSchool = selectedSchool; sheetDist = activeDistrict; previewDistrict = activeDistrict;
       setSheet(selectedSchool ? "open" : "peek");
       syncSheet();
     } else {
@@ -8043,6 +8087,7 @@ function setupSchoolsMap() {
       targetCam = {cx: cityCx, cy: cityCy, zoom: baseZ};
       return;
     }
+    if (sheetMode()) { fitSheetDistrict(activeDistrict); return; }
     const list = schoolsIn(activeDistrict, true);
     if (list.length === 1) {
       targetCam = {cx: list[0].point[0], cy: list[0].point[1], zoom: Math.max(baseZ * 8.5, 11.5)};
@@ -8067,6 +8112,8 @@ function setupSchoolsMap() {
   function focusDistrict(area) {
     activeDistrict = area || null;
     selectedSchool = null;
+    highlightedSchool = null;
+    previewDistrict = activeDistrict;
     spiderKey = null;
     hideTooltip();
     updateUI();
@@ -8105,20 +8152,22 @@ function setupSchoolsMap() {
   let activeSpiderVisual = null;
 
   function syncOverlayPins(force = false) {
-    if (!activeDistrict) {
+    const pinDistrict = activeDistrict || (sheetMode() ? previewDistrict : null);
+    if (!pinDistrict) {
       if (pinsLayer.childElementCount) pinsLayer.replaceChildren();
       { const lv = section.querySelector("#pin-leaders"); if (lv && lv.childElementCount) lv.innerHTML = ""; }
+      lastPinRenderKey = "";
       activeSpiderVisual = null;
       return;
     }
-    const keyNow = `${activeDistrict.id}|${cam.cx.toFixed(1)}|${cam.cy.toFixed(1)}|${cam.zoom.toFixed(2)}|${spiderKey||""}|${selectedSchool?.name||""}|${highlightedSchool?.name||""}|${yearSelect.value}|${awardedOnly.checked}`;
+    const keyNow = `${pinDistrict.id}|${!!activeDistrict}|${cam.cx.toFixed(1)}|${cam.cy.toFixed(1)}|${cam.zoom.toFixed(2)}|${spiderKey||""}|${selectedSchool?.name||""}|${highlightedSchool?.name||""}|${yearSelect.value}|${awardedOnly.checked}`;
     if (!force && keyNow === lastPinRenderKey) return;
     lastPinRenderKey = keyNow;
 
     const frag = document.createDocumentFragment();
     activeSpiderVisual = null;
 
-    (landmarks || []).filter(lm => lm.district === activeDistrict.id).forEach(lm => {
+    (landmarks || []).filter(lm => lm.district === activeDistrict?.id).forEach(lm => {
       const [sx, sy] = worldToScreen(lm.point[0], lm.point[1]);
       if (sx < -30 || sx > viewW + 30 || sy < -30 || sy > viewH + 30) return;
       const btn = element("button");
@@ -8133,7 +8182,7 @@ function setupSchoolsMap() {
       frag.append(btn);
     });
 
-    const visibleSchools = schoolsIn(activeDistrict, true);
+    const visibleSchools = schoolsIn(pinDistrict, true);
     const thresholdPx = cam.zoom >= 15 ? 36 : 42;
     const groups = [];
     const lPair = ciepPairOf(visibleSchools), sharedOf = sharedPairs(visibleSchools);
@@ -8475,7 +8524,8 @@ function setupSchoolsMap() {
         ctx.fillText(pillText, sx, py + ph / 2 + 0.5);
         ctx.restore();
       });
-    } else if (activeSpiderVisual) {
+    }
+    if (activeSpiderVisual) {
       const {cx, cy, radius, legs} = activeSpiderVisual;
       ctx.save();
       ctx.beginPath();
@@ -8508,7 +8558,7 @@ function setupSchoolsMap() {
 
   stage.addEventListener("pointerdown", (ev) => {
     if (ev.target.closest("button")) return;
-    if (ev.pointerType === "touch" && !stage.classList.contains("is-immersive")) return;
+    if (ev.pointerType === "touch") return;
     isDragging = true;
     draggedDist = 0;
     dragStart = {x: ev.clientX, y: ev.clientY, cx: cam.cx, cy: cam.cy};
@@ -8518,6 +8568,7 @@ function setupSchoolsMap() {
   });
 
   stage.addEventListener("pointermove", (ev) => {
+    if (ev.pointerType === "touch") return;
     const rect = stage.getBoundingClientRect();
     const sx = ev.clientX - rect.left;
     const sy = ev.clientY - rect.top;
@@ -8556,7 +8607,7 @@ function setupSchoolsMap() {
   });
 
   function endDrag(ev) {
-    if (!isDragging) return;
+    if (ev?.pointerType === "touch" || !isDragging) return;
     isDragging = false;
     stage.classList.remove("is-dragging");
     if (ev && draggedDist < 6 && !ev.target.closest("button")) {
@@ -8596,6 +8647,7 @@ function setupSchoolsMap() {
 
   // Direct scroll-to-zoom toward the cursor (no Ctrl needed!)
   stage.addEventListener("wheel", (ev) => {
+    if (touchControls.matches && !immersive()) return;
     ev.preventDefault();
     hideTooltip();
     const rect = stage.getBoundingClientRect();
@@ -8613,8 +8665,8 @@ function setupSchoolsMap() {
     targetCam.cx = wxBefore - ux;
     targetCam.cy = wyBefore - uy;
 
-    if (activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();
-    if (!activeDistrict && nextZ > cityFitZoom() * 2.2) {
+    if (!touchControls.matches && activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();
+    if (!touchControls.matches && !activeDistrict && nextZ > cityFitZoom() * 2.2) {
       const h = hitTestDistrict(wxBefore, wyBefore);
       if (h) { activeDistrict = h; selectedSchool = null; spiderKey = null; updateUI(); }
     }
@@ -8841,6 +8893,8 @@ function setupSchoolsMap() {
     placeCount.textContent = plural(viewSchools.length, "schoolSingular", "schoolPlural");
     if (exitHint) exitHint.hidden = !activeDistrict;
     updateFocusTitle(null);
+    updateTouchControls();
+    if (sheetMode() && selectedSchool && !entries(selectedSchool).length) selectedSchool = null;
     renderPanel();
     lastPinRenderKey = "";
     syncOverlayPins(true);
@@ -8853,7 +8907,7 @@ function setupSchoolsMap() {
     const minZ = cityFitZoom() * 0.92;
     const nextZ = Math.max(minZ, targetCam.zoom / 1.45);
     targetCam.zoom = nextZ;
-    if (activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();
+    if (!touchControls.matches && activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();
   });
   document.querySelector("#map-btn-fit").addEventListener("click", () => fitCurrentView());
 
@@ -8873,14 +8927,18 @@ function setupSchoolsMap() {
     renderPanel();
   });
 
+  let canvasSized = false;
   function resizeCanvas() {
+    const atCityFit = !activeDistrict && !previewDistrict && (!canvasSized || targetCam.zoom <= cityFitZoom() * 1.02);
     const rect = stage.getBoundingClientRect();
-    viewW = Math.max(300, rect.width);
-    viewH = Math.max(380, rect.height);
+    viewW = rect.width;
+    viewH = rect.height;
+    if (!viewW || !viewH) return;
+    canvasSized = true;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(viewW * dpr);
     canvas.height = Math.round(viewH * dpr);
-    if (!activeDistrict) {
+    if (atCityFit) {
       const z = cityFitZoom();
       cam.zoom = targetCam.zoom = z;
       cam.cx = targetCam.cx = cityCx;

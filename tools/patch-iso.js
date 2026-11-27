@@ -116,17 +116,19 @@ rep(`@media(prefers-reduced-motion:reduce){.tb-pin.is-award .tb-pin-body::after{
 .mini-plane{animation:mini-plane 3.6s ease-in-out infinite;transform-origin:24px 27px}
 @keyframes mini-plane{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-1.6px) rotate(2deg)}}
 .map-back-to-map{display:none}
-.map-touch-hint{position:absolute;left:50%;top:50%;z-index:40;translate:-50% -50%;max-width:78%;padding:10px 16px;border-radius:14px;background:#141722e6;color:#fff8ee;font:800 .8rem/1.35 Archivo,system-ui,sans-serif;text-align:center;box-shadow:0 10px 30px #0008;pointer-events:none;opacity:0;transition:opacity .25s}
-.map-touch-hint.is-on{opacity:1}
-.map-floating-controls .map-btn-full{display:none}
-@media(pointer:coarse){
+.map-touch-hint,.map-floating-controls .map-btn-full{display:none}
+@media(any-pointer:coarse){
   .schools-map-stage .tiny-canvas-stage{touch-action:pan-y}
-  .map-floating-controls .map-btn-full{display:grid}
+  .map-touch-hint{position:absolute;left:10px;bottom:16px;z-index:25;display:block;max-width:calc(100% - 150px);padding:7px 10px;border-radius:9px;background:#1d202ef2;color:#fff8ee;font:700 .75rem/1.35 Archivo,system-ui,sans-serif;pointer-events:none}
+  .tiny-canvas-stage.has-sheet .map-touch-hint{bottom:calc(var(--sh) + env(safe-area-inset-bottom,0px) + 10px);max-width:calc(100% - 20px)}
+  .tiny-canvas-stage.has-sheet:not([data-sheet=peek]) .map-touch-hint{display:none}
+  .tiny-canvas-stage .map-floating-controls .map-btn-full{display:block;justify-self:end;width:auto;min-height:44px;padding:0 12px;border-radius:12px;font-size:.8rem;white-space:nowrap}
   .is-compact .tb-pin{padding:12px}
   .tb-pin:active .tb-pin-body.tb-mini{scale:calc(var(--ps,1) * .92)}
 }
 .schools-map-stage .tiny-canvas-stage.is-immersive{position:fixed!important;inset:0;z-index:2147483000;min-height:0!important;height:100dvh;width:100vw;border-radius:0;touch-action:none}
-body.map-immersive{overflow:hidden}
+body.map-immersive{overflow:hidden;overscroll-behavior:none}
+.is-immersive .map-touch-hint{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .is-immersive .map-floating-controls{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 .is-immersive .map-focus{top:calc(10px + env(safe-area-inset-top,0px))}
 /* celular: mapa mais alto, controles menores embaixo à direita, título compacto no alto */
@@ -181,26 +183,31 @@ body.map-immersive{overflow:hidden}
 .tiny-canvas-stage.has-sheet[data-sheet=open]{--sh:56%}
 .tiny-canvas-stage.has-sheet[data-sheet=full]{--sh:86%}
 .tiny-canvas-stage .schools-map-panel.map-sheet{position:absolute;left:0;right:0;bottom:0;z-index:45;display:block;height:calc(var(--sh) + env(safe-area-inset-bottom,0px));max-height:none;margin:0;padding:0 12px calc(14px + env(safe-area-inset-bottom,0px));border:0;border-top:1px solid #ffffff2e;border-radius:18px 18px 0 0;background:#1d202e;box-shadow:0 -12px 30px #0009;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;cursor:auto;user-select:auto;transition:height .3s cubic-bezier(.2,.8,.2,1)}
-.tiny-canvas-stage[data-sheet=peek] .map-sheet{overflow:hidden}
-.map-sheet .sheet-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;min-height:80px;margin:0 -12px 6px;padding:16px 10px 8px;background:#1d202e;border-radius:18px 18px 0 0;touch-action:none;-webkit-tap-highlight-color:transparent}
-.map-sheet .sheet-grip{position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:#ffffff47;cursor:pointer}
+.tiny-canvas-stage[data-sheet=peek] .map-sheet{overflow:hidden;overscroll-behavior:auto}
+.map-sheet .sheet-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;min-height:80px;margin:0 -12px 6px;padding:16px 10px 8px;background:#1d202e;border-radius:18px 18px 0 0;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.map-sheet .sheet-grip{position:absolute;inset:0 25% auto;height:16px;touch-action:none;cursor:ns-resize}
+.map-sheet .sheet-grip::after{content:"";position:absolute;top:6px;left:50%;translate:-50% 0;width:40px;height:4px;border-radius:4px;background:#ffffff47}
 .map-sheet .cb-arrow{flex:none;display:grid;place-items:center;width:50px;height:50px;padding:0 0 3px;border:1px solid #f1b84b66;border-radius:14px;background:#f1b84b1f;color:#ffdf94;font:700 1.9rem/1 Archivo,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.map-sheet .cb-arrow:active{scale:.94;background:#f1b84b40}
-.map-sheet .cb-label{flex:1;min-width:0;display:grid;gap:2px;padding:4px 6px;border-radius:12px;text-align:center;cursor:pointer}
+.map-sheet .cb-arrow[hidden]{display:none}
+.map-sheet .cb-arrow[aria-disabled="true"]{opacity:.32;cursor:default}
+.map-sheet .cb-arrow[aria-disabled="false"]:active{scale:.94;background:#f1b84b40}
+.map-sheet .cb-label{flex:1;min-width:0;display:grid;gap:2px;min-height:44px;align-content:center;padding:4px 6px;border:0;border-radius:12px;background:transparent;text-align:center;cursor:pointer}
 .map-sheet .cb-label:active{background:#ffffff0d}
 .map-sheet .cb-title{color:#fffaf0;font:800 1.02rem/1.2 Archivo,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .map-sheet .cb-sub{color:#ffdf94;font:700 .72rem/1.25 Archivo,system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .map-sheet .sheet-chev{flex:none;display:grid;place-items:center;width:34px;height:50px;padding:0;border:0;border-radius:12px;background:#ffffff10;color:#ffdf94;cursor:pointer;transition:rotate .25s}
 .tiny-canvas-stage:not([data-sheet=peek]) .sheet-chev{rotate:180deg}
 .map-sheet .cb-label:focus-visible,.map-sheet .cb-arrow:focus-visible,.map-sheet .sheet-chev:focus-visible{outline:2px solid #ffdf94;outline-offset:2px}
-.map-sheet .map-back-to-map{display:none!important}
+.map-sheet .map-back-to-map,.map-sheet .district-step-btns{display:none!important}
 .map-sheet .sheet-head.has-school~.schools-map-panel-controls{display:none}
-.tiny-canvas-stage.has-sheet .map-focus,.tiny-canvas-stage.has-sheet .map-schoolnav,.tiny-canvas-stage.has-sheet #map-btn-in,.tiny-canvas-stage.has-sheet #map-btn-out{display:none!important}
+.tiny-canvas-stage.has-sheet .map-focus,.tiny-canvas-stage.has-sheet .map-schoolnav{display:none!important}
 .tiny-canvas-stage.has-sheet .map-floating-controls{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto!important;transition:opacity .2s}
-.tiny-canvas-stage.has-sheet .map-floating-controls button{width:46px;height:46px;border-radius:12px}
-.tiny-canvas-stage.has-sheet[data-sheet=full] .map-floating-controls,.tiny-canvas-stage.has-sheet[data-sheet=full] .map-back-big{opacity:0;pointer-events:none}
+.tiny-canvas-stage.has-sheet .map-floating-controls{display:grid;grid-template-columns:repeat(3,44px);justify-content:end;gap:4px;pointer-events:none}
+.tiny-canvas-stage.has-sheet .map-floating-controls button{width:44px;height:44px;border-radius:12px;pointer-events:auto}
+.tiny-canvas-stage.has-sheet .map-floating-controls .map-btn-full{grid-column:1/-1;width:auto;min-width:100%}
+.tiny-canvas-stage.has-sheet[data-sheet=full] .map-floating-controls,.tiny-canvas-stage.has-sheet[data-sheet=full] .map-back-big{visibility:hidden}
 .map-back-big{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:10px;z-index:44;display:none;min-height:46px;padding:0 18px;border:1px solid #f1b84b80;border-radius:999px;background:#1d202ef2;color:#ffdf94;font:800 1rem/1 Archivo,system-ui,sans-serif;box-shadow:0 6px 18px #0008;cursor:pointer;transition:opacity .2s;-webkit-tap-highlight-color:transparent}
-.map-back-big.is-on{display:block}
+.map-back-big.is-on{display:block;text-transform:capitalize}
 .map-back-big:active{scale:.96}
 @media (prefers-reduced-motion:reduce){.tiny-canvas-stage .schools-map-panel.map-sheet,.tiny-canvas-stage.has-sheet .map-floating-controls{transition:none}}
 .tb-cluster:not(.is-close):hover .tb-cluster-body{scale:1.12;transition:scale .15s}
@@ -297,7 +304,9 @@ rep(`    if (activeDistrict && nextZ < cityFitZoom() * 2.2) focusDistrict(null);
     if (activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();`);
 // título do distrito em foco
 rep(`    if (exitHint) exitHint.hidden = !activeDistrict;`, `    if (exitHint) exitHint.hidden = !activeDistrict;
-    updateFocusTitle(null);`);
+    updateFocusTitle(null);
+    updateTouchControls();
+    if (sheetMode() && selectedSchool && !entries(selectedSchool).length) selectedSchool = null;`);
 rep(`        highlightDistrictCard(hit?.id || null);`, `        highlightDistrictCard(hit?.id || null);
         updateFocusTitle(hit);`);
 rep(`<div class="tiny-curios" id="tiny-curios"></div>`, `<div class="tiny-curios" id="tiny-curios"></div>
@@ -307,8 +316,8 @@ rep(`<div class="tiny-curios" id="tiny-curios"></div>`, `<div class="tiny-curios
 rep(`    if (isDragging) { constrainCam(cam); targetCam.cx = cam.cx; targetCam.cy = cam.cy; } else constrainCam(targetCam);`,
     `    if (isDragging) { constrainCam(cam); targetCam.cx = cam.cx; targetCam.cy = cam.cy; } else constrainCam(targetCam);
     maybeSwitchDistrict(now);`);
-rep(`    if (activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();`, `    if (activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();
-    if (!activeDistrict && nextZ > cityFitZoom() * 2.2) {
+rep(`    if (activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();`, `    if (!touchControls.matches && activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();
+    if (!touchControls.matches && !activeDistrict && nextZ > cityFitZoom() * 2.2) {
       const h = hitTestDistrict(wxBefore, wyBefore);
       if (h) { activeDistrict = h; selectedSchool = null; spiderKey = null; updateUI(); }
     }`);
@@ -345,7 +354,18 @@ rep(`        showTooltip((won ? "🏆 " : "") + school.name, sx, sy);`, `       
 rep(`  stage.addEventListener("pointerdown", (ev) => {
     if (ev.target.closest("button")) return;`, `  stage.addEventListener("pointerdown", (ev) => {
     if (ev.target.closest("button")) return;
-    if (ev.pointerType === "touch" && !stage.classList.contains("is-immersive")) return;`);
+    if (ev.pointerType === "touch") return;`);
+rep(`  stage.addEventListener("pointermove", (ev) => {
+    const rect`, `  stage.addEventListener("pointermove", (ev) => {
+    if (ev.pointerType === "touch") return;
+    const rect`);
+rep(`    if (!isDragging) return;
+    isDragging = false;`, `    if (ev?.pointerType === "touch" || !isDragging) return;
+    isDragging = false;`);
+rep(`  stage.addEventListener("wheel", (ev) => {
+    ev.preventDefault();`, `  stage.addEventListener("wheel", (ev) => {
+    if (touchControls.matches && !immersive()) return;
+    ev.preventDefault();`);
 // 3. câmera com projeção
 rep(`  const cityCx = (cityBbox[0] + cityBbox[2]) / 2;
   const cityCy = (cityBbox[1] + cityBbox[3]) / 2;`,
@@ -511,6 +531,105 @@ rep(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?`,
 <meta property="og:title" content="FestCine Estudantil · Barra do Piraí, a Cidade do Audiovisual">
 <meta property="og:description" content="Programação, locais, filmes e o mapa das escolas do FestCine Estudantil de Barra do Piraí.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?`);
+rep(`    targetCam.zoom = nextZ;
+    if (activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();`,
+    `    targetCam.zoom = nextZ;
+    if (!touchControls.matches && activeDistrict && nextZ < cityFitZoom() * 1.6) releaseDistrict();`);
+// Enquadramento e marcadores dos distritos na barra móvel.
+rep(`    const list = schoolsIn(activeDistrict, true);
+    if (list.length === 1) {`,
+    `    if (sheetMode()) { fitSheetDistrict(activeDistrict); return; }
+    const list = schoolsIn(activeDistrict, true);
+    if (list.length === 1) {`);
+rep(`  function focusDistrict(area) {
+    activeDistrict = area || null;
+    selectedSchool = null;
+    spiderKey = null;
+    hideTooltip();
+    updateUI();
+    fitCurrentView();
+  }
+
+`,
+    `  function focusDistrict(area) {
+    activeDistrict = area || null;
+    selectedSchool = null;
+    highlightedSchool = null;
+    previewDistrict = activeDistrict;
+    spiderKey = null;
+    hideTooltip();
+    updateUI();
+    fitCurrentView();
+  }
+
+`);
+rep(`    const visibleSchools = schoolsIn(activeDistrict, true);
+`,
+    `    const visibleSchools = schoolsIn(pinDistrict, true);
+`);
+rep(`  function resizeCanvas() {
+    const rect = stage.getBoundingClientRect();
+    viewW = Math.max(300, rect.width);
+    viewH = Math.max(380, rect.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    if (!activeDistrict) {
+      const z = cityFitZoom();
+      cam.zoom = targetCam.zoom = z;
+      cam.cx = targetCam.cx = cityCx;
+      cam.cy = targetCam.cy = cityCy;
+    }
+    lastPinRenderKey = "";
+  }
+
+`,
+    `  let canvasSized = false;
+  function resizeCanvas() {
+    const atCityFit = !activeDistrict && !previewDistrict && (!canvasSized || targetCam.zoom <= cityFitZoom() * 1.02);
+    const rect = stage.getBoundingClientRect();
+    viewW = rect.width;
+    viewH = rect.height;
+    if (!viewW || !viewH) return;
+    canvasSized = true;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    if (atCityFit) {
+      const z = cityFitZoom();
+      cam.zoom = targetCam.zoom = z;
+      cam.cx = targetCam.cx = cityCx;
+      cam.cy = targetCam.cy = cityCy;
+    }
+    lastPinRenderKey = "";
+  }
+
+`);
+rep(`  function syncOverlayPins(force = false) {
+    if (!activeDistrict) {
+      if (pinsLayer.childElementCount) pinsLayer.replaceChildren();
+      { const lv = section.querySelector("#pin-leaders"); if (lv && lv.childElementCount) lv.innerHTML = ""; }
+      activeSpiderVisual = null;
+      return;
+    }
+    const keyNow = \x60\${activeDistrict.id}|\${cam.cx.toFixed(1)}|\${cam.cy.toFixed(1)}|\${cam.zoom.toFixed(2)}|\${spiderKey||""}|\${selectedSchool?.name||""}|\${highlightedSchool?.name||""}|\${yearSelect.value}|\${awardedOnly.checked}\x60;
+`,
+    `  function syncOverlayPins(force = false) {
+    const pinDistrict = activeDistrict || (sheetMode() ? previewDistrict : null);
+    if (!pinDistrict) {
+      if (pinsLayer.childElementCount) pinsLayer.replaceChildren();
+      { const lv = section.querySelector("#pin-leaders"); if (lv && lv.childElementCount) lv.innerHTML = ""; }
+      lastPinRenderKey = "";
+      activeSpiderVisual = null;
+      return;
+    }
+    const keyNow = \x60\${pinDistrict.id}|\${!!activeDistrict}|\${cam.cx.toFixed(1)}|\${cam.cy.toFixed(1)}|\${cam.zoom.toFixed(2)}|\${spiderKey||""}|\${selectedSchool?.name||""}|\${highlightedSchool?.name||""}|\${yearSelect.value}|\${awardedOnly.checked}\x60;
+`);
+rep(`(landmarks || []).filter(lm => lm.district === activeDistrict.id)`,
+    `(landmarks || []).filter(lm => lm.district === activeDistrict?.id)`);
+rep(`    } else if (activeSpiderVisual) {`,
+    `    }
+    if (activeSpiderVisual) {`);
 // 6. pins: se nada mudou além da câmera, só move os que já existem
 rep(`    if (spiderKey && !spiderFound) spiderKey = null;
     pinsLayer.replaceChildren(frag);`,
