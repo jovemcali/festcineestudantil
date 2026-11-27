@@ -176,6 +176,33 @@ body.map-immersive{overflow:hidden}
 .map-schoolnav .sn-name b{color:#ffd67e;font-weight:800;margin-right:2px}
 @media (pointer:coarse){.map-schoolnav button{width:38px;height:38px}}
 @media (max-width:640px){.tiny-canvas-stage .map-schoolnav{top:auto;bottom:12px;left:12px;translate:0 10px;max-width:calc(100% - 84px)}.tiny-canvas-stage .map-schoolnav.is-on{translate:0 0}.tiny-canvas-stage .map-schoolnav .sn-name{max-width:none;min-width:0;flex:1}}
+/* celular: gaveta com a lista e os filmes dentro do mapa */
+.tiny-canvas-stage.has-sheet{--sh:82px}
+.tiny-canvas-stage.has-sheet[data-sheet=open]{--sh:56%}
+.tiny-canvas-stage.has-sheet[data-sheet=full]{--sh:86%}
+.tiny-canvas-stage .schools-map-panel.map-sheet{position:absolute;left:0;right:0;bottom:0;z-index:45;display:block;height:calc(var(--sh) + env(safe-area-inset-bottom,0px));max-height:none;margin:0;padding:0 12px calc(14px + env(safe-area-inset-bottom,0px));border:0;border-top:1px solid #ffffff2e;border-radius:18px 18px 0 0;background:#1d202e;box-shadow:0 -12px 30px #0009;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;cursor:auto;user-select:auto;transition:height .3s cubic-bezier(.2,.8,.2,1)}
+.tiny-canvas-stage[data-sheet=peek] .map-sheet{overflow:hidden}
+.map-sheet .sheet-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;min-height:80px;margin:0 -12px 6px;padding:16px 10px 8px;background:#1d202e;border-radius:18px 18px 0 0;touch-action:none;-webkit-tap-highlight-color:transparent}
+.map-sheet .sheet-grip{position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:#ffffff47;cursor:pointer}
+.map-sheet .cb-arrow{flex:none;display:grid;place-items:center;width:50px;height:50px;padding:0 0 3px;border:1px solid #f1b84b66;border-radius:14px;background:#f1b84b1f;color:#ffdf94;font:700 1.9rem/1 Archivo,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.map-sheet .cb-arrow:active{scale:.94;background:#f1b84b40}
+.map-sheet .cb-label{flex:1;min-width:0;display:grid;gap:2px;padding:4px 6px;border-radius:12px;text-align:center;cursor:pointer}
+.map-sheet .cb-label:active{background:#ffffff0d}
+.map-sheet .cb-title{color:#fffaf0;font:800 1.02rem/1.2 Archivo,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-sheet .cb-sub{color:#ffdf94;font:700 .72rem/1.25 Archivo,system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.map-sheet .sheet-chev{flex:none;display:grid;place-items:center;width:34px;height:50px;padding:0;border:0;border-radius:12px;background:#ffffff10;color:#ffdf94;cursor:pointer;transition:rotate .25s}
+.tiny-canvas-stage:not([data-sheet=peek]) .sheet-chev{rotate:180deg}
+.map-sheet .cb-label:focus-visible,.map-sheet .cb-arrow:focus-visible,.map-sheet .sheet-chev:focus-visible{outline:2px solid #ffdf94;outline-offset:2px}
+.map-sheet .map-back-to-map{display:none!important}
+.map-sheet .sheet-head.has-school~.schools-map-panel-controls{display:none}
+.tiny-canvas-stage.has-sheet .map-focus,.tiny-canvas-stage.has-sheet .map-schoolnav,.tiny-canvas-stage.has-sheet #map-btn-in,.tiny-canvas-stage.has-sheet #map-btn-out{display:none!important}
+.tiny-canvas-stage.has-sheet .map-floating-controls{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto!important;transition:opacity .2s}
+.tiny-canvas-stage.has-sheet .map-floating-controls button{width:46px;height:46px;border-radius:12px}
+.tiny-canvas-stage.has-sheet[data-sheet=full] .map-floating-controls,.tiny-canvas-stage.has-sheet[data-sheet=full] .map-back-big{opacity:0;pointer-events:none}
+.map-back-big{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:10px;z-index:44;display:none;min-height:46px;padding:0 18px;border:1px solid #f1b84b80;border-radius:999px;background:#1d202ef2;color:#ffdf94;font:800 1rem/1 Archivo,system-ui,sans-serif;box-shadow:0 6px 18px #0008;cursor:pointer;transition:opacity .2s;-webkit-tap-highlight-color:transparent}
+.map-back-big.is-on{display:block}
+.map-back-big:active{scale:.96}
+@media (prefers-reduced-motion:reduce){.tiny-canvas-stage .schools-map-panel.map-sheet,.tiny-canvas-stage.has-sheet .map-floating-controls{transition:none}}
 .tb-cluster:not(.is-close):hover .tb-cluster-body{scale:1.12;transition:scale .15s}
 @media (prefers-reduced-motion:reduce){.tb-pin.is-selected::before{animation:none!important;opacity:.7}}
 .map-focus::before{content:"";position:absolute;inset:-46px -80px -34px -46px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 70% 75% at 30% 62%,#0b0e18d9,#0b0e1880 45%,transparent 72%)}
