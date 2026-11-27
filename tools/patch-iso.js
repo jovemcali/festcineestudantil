@@ -18,8 +18,9 @@ const d = JSON.parse(lines[li].replace(/^const schoolMapData = /, '').replace(/;
 const L = JSON.parse(fs.readFileSync(path.join(B, 'layers.json'), 'utf8'));
 const lc = JSON.parse(fs.readFileSync(path.join(B, 'landcover.json'), 'utf8'));
 const {carTracks, trainTracks, riverTracks, wood, urban, park, farm, places, ...osm} = L;
+d.districts.forEach(x => { if (x.id === 'ipiabas') x.emoji = '✈️'; });
 const nd = {cityBbox: d.cityBbox, districts: d.districts, osm,
-  ground: {src: fs.readFileSync(path.join(B, 'ground.webp.txt'), 'utf8').trim(), trees: 'data:image/png;base64,' + fs.readFileSync(path.join(B, 'trees.png')).toString('base64'), bbox: lc.bbox},
+  ground: {src: fs.readFileSync(path.join(B, 'ground.webp.txt'), 'utf8').trim(), trees: fs.readFileSync(path.join(B, 'trees.webp.txt'), 'utf8').trim(), bbox: lc.bbox},
   region: {src: fs.readFileSync(path.join(B, 'bg.webp.txt'), 'utf8').trim(), bbox: JSON.parse(fs.readFileSync(path.join(B, 'bg.json'), 'utf8')).bbox, cities: JSON.parse(fs.readFileSync(path.join(B, 'neighbors.json'), 'utf8')).cities},
   trainTracks, carTracks, riverTracks, landmarks: d.landmarks, schools: d.schools};
 for (const k of Object.keys(d)) if (!(k in nd) && !['terrainDay', 'urbanTiles', 'layers'].includes(k)) nd[k] = d[k];
@@ -45,11 +46,12 @@ for (const k of Object.keys(d)) if (!(k in nd) && !['terrainDay', 'urbanTiles', 
   nd.schools.filter(sc => /\bCIEP\b/i.test(sc.name)).forEach(sc => {
     let best = null, bd = 1.3;
     for (const b of blds) { const dd = Math.hypot(b.c[0] - sc.point[0], b.c[1] - sc.point[1]); if (dd < bd && !used.has(b)) { bd = dd; best = b; } }
-    if (best) { used.add(best); sc.footprint = {c: best.c.map(v => +v.toFixed(3)), ang: +best.ang.toFixed(3), len: +best.len.toFixed(3), wid: +best.wid.toFixed(3)}; }
+    if (best) { used.add(best); sc.footprint = {c: best.c.map(v => +v.toFixed(3)), ang: +best.ang.toFixed(3), len: +best.len.toFixed(3), wid: +best.wid.toFixed(3)}; sc.point = sc.footprint.c.slice(); }   // o ponto da escola passa a ser o centro do prédio
     console.log('CIEP', sc.name, best ? `prédio ${Math.round(best.len * 71)}x${Math.round(best.wid * 71)} m, ${Math.round(best.ang * 180 / Math.PI)}°` : 'sem prédio');
   });
 }
-lines[li] = 'const schoolMapData = ' + JSON.stringify(nd) + ';';
+// JSON.parse de uma string é bem mais rápido de interpretar do que um objeto literal gigante
+lines[li] = "const schoolMapData = JSON.parse('" + JSON.stringify(nd).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/<\/(script)/gi, '<\\/$1') + "');";
 html = lines.join('\n');
 
 // 2. motor
@@ -78,7 +80,7 @@ rep(`        } else {
         }`);
 // escolas e palcos viram miniaturas
 rep('btn.innerHTML = `<span class="tb-pin-body">${won ? trophySvg : clapperSvg}</span>`;',
-    'btn.innerHTML = `<span class="tb-pin-body tb-mini ${pinClass(school)}" style="${pinStyle(school)}">${schoolMini(school, won)}</span><span class="tb-tag" style="${tagStyle(school)}">${shortName(school)}</span>`;');
+    'btn.innerHTML = `<span class="tb-pin-body tb-mini ${pinClass(school)}" style="${pinStyle(school)}">${schoolMini(school, won)}</span><span class="tb-tag" style="${tagStyle(school)}"><span class="tg-s">${shortName(school)}</span><span class="tg-f">${(won ? "🏆 " : "") + school.name}</span></span>`;');
 rep('btn.innerHTML = `<span class="tb-landmark-body">${lm.emoji}</span>`;',
     'btn.innerHTML = `<span class="tb-landmark-body tb-mini" style="--sc:#f1b84b">${landmarkMini(lm.emoji)}</span>`;');
 rep(`<div class="tiny-overlay-pins" id="tiny-overlay-pins"></div>`, `<div class="tiny-curios" id="tiny-curios"></div>
@@ -104,18 +106,79 @@ rep(`@media(prefers-reduced-motion:reduce){.tb-pin.is-award .tb-pin-body::after{
 .tb-pin,.tb-landmark{animation:pin-in .32s cubic-bezier(.2,.9,.3,1.3) both}
 @keyframes pin-in{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
 /* de longe: pontos coloridos, sem desenho */
+.is-compact .tb-pin .tb-pin-body.tb-mini.tb-mini.is-fp,.is-compact .tb-pin .tb-pin-body.tb-mini.tb-mini{width:14px!important;height:14px!important;background:var(--sc,#c42828)!important;filter:none!important;border-radius:50%}
 .is-compact .tb-pin .tb-pin-body.tb-mini,.is-compact .tb-landmark .tb-landmark-body.tb-mini{width:14px!important;height:14px!important;scale:1;transform:none!important;animation:none!important;border-radius:50%;background:var(--sc,#c42828);box-shadow:0 0 0 2px #fff,0 2px 6px #000a;filter:none}
 .is-compact .tb-pin.is-award .tb-pin-body.tb-mini{box-shadow:0 0 0 2px #fff,0 0 0 4px #f1b84b,0 2px 6px #000a}
 .is-compact .tb-mini svg{display:none}.is-compact .tb-pin.is-l{pointer-events:auto}
 .tiny-curios.is-compact{display:none}
 
 @media(prefers-reduced-motion:reduce){.tb-pin,.tb-landmark{animation:none}}
+.mini-plane{animation:mini-plane 3.6s ease-in-out infinite;transform-origin:24px 27px}
+@keyframes mini-plane{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-1.6px) rotate(2deg)}}
+.map-back-to-map{display:none}
+.map-touch-hint{position:absolute;left:50%;top:50%;z-index:40;translate:-50% -50%;max-width:78%;padding:10px 16px;border-radius:14px;background:#141722e6;color:#fff8ee;font:800 .8rem/1.35 Archivo,system-ui,sans-serif;text-align:center;box-shadow:0 10px 30px #0008;pointer-events:none;opacity:0;transition:opacity .25s}
+.map-touch-hint.is-on{opacity:1}
+.map-floating-controls .map-btn-full{display:none}
+@media(pointer:coarse){
+  .schools-map-stage .tiny-canvas-stage{touch-action:pan-y}
+  .map-floating-controls .map-btn-full{display:grid}
+  .is-compact .tb-pin{padding:12px}
+  .tb-pin:active .tb-pin-body.tb-mini{scale:calc(var(--ps,1) * .92)}
+}
+.schools-map-stage .tiny-canvas-stage.is-immersive{position:fixed!important;inset:0;z-index:2147483000;min-height:0!important;height:100dvh;width:100vw;border-radius:0;touch-action:none}
+body.map-immersive{overflow:hidden}
+.is-immersive .map-floating-controls{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.is-immersive .map-focus{top:calc(10px + env(safe-area-inset-top,0px))}
+/* celular: mapa mais alto, controles menores embaixo à direita, título compacto no alto */
+@media(max-width:640px){
+  .schools-map-stage .tiny-canvas-stage{min-height:min(74vh,560px)}
+  .tiny-canvas-stage .map-floating-controls{top:auto;bottom:12px;right:10px;gap:4px}
+  .tiny-canvas-stage .map-floating-controls button{width:34px;height:34px;border-radius:9px;font-size:1.05rem}
+  .tiny-canvas-stage .map-compass{display:none}
+  .tiny-canvas-stage .map-focus{left:10px;right:56px;top:10px;bottom:auto;max-width:none;gap:0;align-content:start}
+  .tiny-canvas-stage .map-focus-kicker{font-size:.56rem;letter-spacing:.1em}
+  .tiny-canvas-stage .map-focus-name{font-size:1.25rem}
+  .tiny-canvas-stage .map-focus-stats{font-size:.66rem}
+  .tiny-canvas-stage .map-focus-row{margin-top:5px;gap:5px}
+  .tiny-canvas-stage .map-focus-nav button{width:28px;height:28px;font-size:1rem}
+  .map-focus-back{font-size:.66rem!important;padding:5px 9px!important;margin-top:0!important}
+  .schools-map-caption{padding:8px 12px}
+  .schools-map-footer-bar{padding:6px 12px}
+  .schools-map-legend{font-size:.66rem;gap:4px 10px}
+  .map-back-to-map{display:block;position:sticky;top:76px;z-index:5;justify-self:start;margin:0 0 10px;border:1px solid #f1b84b66;border-radius:999px;background:#1d202ef0;color:#ffdf94;font:800 .78rem Archivo,system-ui,sans-serif;padding:8px 14px;cursor:pointer}
+  .tb-tag{font-size:.56rem}
+}
 .tb-tag{position:absolute;left:calc(50% + var(--tx,0) * var(--ps,1) * 1px);top:calc(50% + 6px + var(--ty,0) * var(--ps,1) * 1px);translate:-50% 0;white-space:nowrap;padding:2px 7px 2px 6px;border-radius:999px;background:#fffaf0;color:#2a2230;font:800 .62rem/1.25 Archivo,system-ui,sans-serif;letter-spacing:.01em;box-shadow:0 0 0 1.5px var(--sc,#c42828),0 3px 8px #0006;pointer-events:none;opacity:0;transition:opacity .2s,translate .2s;z-index:3}
+.tb-tag .tg-f{display:none}.tb-pin:hover .tb-tag .tg-s,.tb-pin.is-selected .tb-tag .tg-s,.tb-pin.is-highlighted .tb-tag .tg-s,.tb-pin:focus-visible .tb-tag .tg-s{display:none}
+.tb-pin:hover .tb-tag .tg-f,.tb-pin.is-selected .tb-tag .tg-f,.tb-pin.is-highlighted .tb-tag .tg-f,.tb-pin:focus-visible .tb-tag .tg-f{display:inline}
+.tb-pin:hover .tb-tag,.tb-pin.is-selected .tb-tag,.tb-pin.is-highlighted .tb-tag{font-size:.68rem;padding:3px 9px 3px 7px}
 .tb-tag::before{content:"";display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:var(--sc,#c42828);vertical-align:1px}
-.show-tags .tb-pin:not(.tag-off) .tb-tag,.tb-pin:hover .tb-tag,.tb-pin:focus-visible .tb-tag,.tb-pin.is-selected .tb-tag{opacity:1}
+.tb-pin:hover .tb-tag,.tb-pin:focus-visible .tb-tag,.tb-pin.is-selected .tb-tag{opacity:1}
 .tb-pin:hover .tb-tag,.tb-pin.is-selected .tb-tag{z-index:6;translate:-50% 2px}
 .tb-pin:hover,.tb-pin.is-selected{z-index:30!important}
 .is-compact .tb-tag{top:calc(50% + 10px)}
+.tb-pin.is-highlighted .tb-pin-body.tb-mini{filter:drop-shadow(1.7px 0 0 #fff) drop-shadow(-1.7px 0 0 #fff) drop-shadow(0 1.7px 0 #fff) drop-shadow(0 -1.7px 0 #fff) drop-shadow(0 0 10px #ffd67e) drop-shadow(0 5px 5px #000a)!important;transition:filter .2s}
+.tb-pin.is-highlighted .tb-tag{opacity:1;z-index:6}
+.tb-pin:hover,.tb-pin.is-selected,.tb-pin.is-highlighted,.tb-pin:focus-visible{z-index:30}
+.tb-tag::after{content:"";position:absolute;left:50%;top:-4px;width:7px;height:7px;translate:-50% 0;rotate:45deg;background:#fffaf0;box-shadow:-1.5px -1.5px 0 0 var(--sc,#c42828);z-index:-1}
+.tb-pin.is-shared{pointer-events:none;animation-delay:.1s}.tb-pin.is-shared .tb-mini{visibility:hidden}.tb-pin.is-shared::after{display:none}
+.tb-pin.is-shared .tb-tag{opacity:1!important;pointer-events:auto;cursor:pointer;top:calc(50% + 28px + var(--ty,0) * var(--ps,1) * 1px);background:#f4efe2}
+.tb-pin.is-shared .tb-tag::after{display:none}.tb-pin.has-shared .tb-tag{opacity:1}
+.is-compact .tb-pin.is-shared{display:none}
+.tb-pin.is-selected::before{display:block!important;background:none;border:2px solid #ffd67e;box-shadow:0 0 10px #ffd67e88;animation:sel-ripple 1.8s ease-out infinite!important}
+@keyframes sel-ripple{0%{scale:.55;opacity:.95}100%{scale:1.9;opacity:0}}
+.map-schoolnav{position:absolute;top:12px;left:50%;z-index:40;display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(22,18,30,.84);border:1px solid rgba(255,250,240,.16);box-shadow:0 8px 22px rgba(0,0,0,.35);color:#fffaf0;opacity:0;translate:-50% -10px;pointer-events:none;transition:opacity .2s,translate .2s;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.map-schoolnav.is-on{opacity:1;translate:-50% 0;pointer-events:auto}
+.map-schoolnav button{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:inherit;font:800 1.05rem/1 Archivo,system-ui,sans-serif;cursor:pointer}
+.map-schoolnav button:hover,.map-schoolnav button:focus-visible{background:rgba(255,250,240,.14)}
+.map-schoolnav .sn-x{font-size:.85rem;margin-left:2px;background:rgba(255,250,240,.1)}
+.map-schoolnav .sn-name{font:700 .74rem/1.1 Archivo,system-ui,sans-serif;padding:0 6px;max-width:min(46vw,300px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-schoolnav .sn-name b{color:#ffd67e;font-weight:800;margin-right:2px}
+@media (pointer:coarse){.map-schoolnav button{width:38px;height:38px}}
+@media (max-width:640px){.tiny-canvas-stage .map-schoolnav{top:auto;bottom:12px;left:12px;translate:0 10px;max-width:calc(100% - 84px)}.tiny-canvas-stage .map-schoolnav.is-on{translate:0 0}.tiny-canvas-stage .map-schoolnav .sn-name{max-width:none;min-width:0;flex:1}}
+.tb-cluster:not(.is-close):hover .tb-cluster-body{scale:1.12;transition:scale .15s}
+@media (prefers-reduced-motion:reduce){.tb-pin.is-selected::before{animation:none!important;opacity:.7}}
+.map-focus::before{content:"";position:absolute;inset:-46px -80px -34px -46px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 70% 75% at 30% 62%,#0b0e18d9,#0b0e1880 45%,transparent 72%)}
 .pin-leaders{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none;overflow:visible}
 .pin-leaders line{stroke:#fffaf0;stroke-width:1.4;stroke-dasharray:2 2.5;opacity:.85}
 .pin-leaders circle{fill:#fffaf0;stroke:#2a2230;stroke-width:1}
@@ -168,9 +231,10 @@ rep(`@media(prefers-reduced-motion:reduce){.tb-pin.is-award .tb-pin-body::after{
 @media(prefers-reduced-motion:reduce){.mini-smoke,.mini-tear,.mini-spark,.mini-wing{animation:none}}`);
 // CIEPs no mesmo quarteirão: fora do agrupamento, cada prédio clicável, montados em "L"
 rep(`    for (const school of visibleSchools) {
-      const [sx, sy] = worldToScreen(school.point[0], school.point[1]);`, `    const lPair = ciepPairOf(visibleSchools);
+      const [sx, sy] = worldToScreen(school.point[0], school.point[1]);`, `    const lPair = ciepPairOf(visibleSchools), sharedOf = sharedPairs(visibleSchools);
     for (const school of visibleSchools) {
       if (lPair && lPair.includes(school)) continue;
+      if (sharedOf.has(school)) continue;
       const [sx, sy] = worldToScreen(school.point[0], school.point[1]);`);
 rep(`    if (spiderKey && !spiderFound) spiderKey = null;
     pinsLayer.replaceChildren(frag);`, `    if (lPair) {
@@ -183,6 +247,12 @@ rep(`    if (spiderKey && !spiderFound) spiderKey = null;
         addSchoolPin(lPair[1], mx, my, false); frag.lastElementChild.classList.add("is-l");
         addSchoolPin(lPair[0], mx, my, false); frag.lastElementChild.classList.add("is-l");
       }
+    }
+    for (const [sc, host] of sharedOf) {
+      const hostEl = [...frag.children].find(e => e.getAttribute("aria-label") === host.name);
+      if (!hostEl) continue;
+      addSchoolPin(sc, parseFloat(hostEl.style.left), parseFloat(hostEl.style.top), false);
+      frag.lastElementChild.classList.add("is-shared"); frag.lastElementChild.dataset.host = host.name;
     }
     if (spiderKey && !spiderFound) spiderKey = null;
     pinsLayer.replaceChildren(frag);`);
@@ -222,6 +292,33 @@ rep(`let currentLang = "pt";`, fs.readFileSync(path.join(path.dirname(engineFile
 let currentLang = "pt";`);
 rep(`  document.title = t("pageTitle");`, `  document.title = t("pageTitle");
   xlApply(lang);`);
+// toque numa escola no mapa (celular): desce até os filmes
+rep(`        selectSchool(school, !isSpider);`, `        selectSchool(school, !isSpider);
+        revealFilms();`);
+// no celular o município ocupa mais o quadro, e os rótulos dos distritos ficam menores
+rep(`    return Math.min((viewW * 0.86) / spanX, (viewH * 0.84) / spanY);`, `    const k = viewW < 560 ? 0.97 : 0.86;
+    return Math.min((viewW * k) / spanX, (viewH * 0.84) / spanY);`);
+rep(`        ctx.font = "800 11.5px Archivo, system-ui, sans-serif";`, `        const lsz = viewW < 560 ? 0.78 : 1;
+        ctx.font = \`800 \${(11.5 * lsz).toFixed(1)}px Archivo, system-ui, sans-serif\`;`);
+rep(`        ctx.font = "800 11px Archivo, system-ui, sans-serif";
+        const tw = ctx.measureText(pillText).width + 14;
+        const ph = 20;`, `        ctx.font = \`800 \${(11 * lsz).toFixed(1)}px Archivo, system-ui, sans-serif\`;
+        const tw = ctx.measureText(pillText).width + 14 * lsz;
+        const ph = 20 * lsz;`);
+rep(`        ctx.strokeText(label, sx, sy - 11);
+        ctx.fillStyle = isHov ? "#ffd97d" : "#fffdf8";
+        ctx.fillText(label, sx, sy - 11);`, `        ctx.strokeText(label, sx, sy - 11 * lsz);
+        ctx.fillStyle = isHov ? "#ffd97d" : "#fffdf8";
+        ctx.fillText(label, sx, sy - 11 * lsz);`);
+rep(`      if (compiledRail.length) {
+        const tr = compiledRail[0];`, `      if (false) {
+        const tr = compiledRail[0];`);
+rep(`        showTooltip((won ? "🏆 " : "") + school.name, sx, sy);`, `        hideTooltip();`);
+// toque: no modo normal um dedo rola a página (o mapa só responde a dois dedos e a toques curtos)
+rep(`  stage.addEventListener("pointerdown", (ev) => {
+    if (ev.target.closest("button")) return;`, `  stage.addEventListener("pointerdown", (ev) => {
+    if (ev.target.closest("button")) return;
+    if (ev.pointerType === "touch" && !stage.classList.contains("is-immersive")) return;`);
 // 3. câmera com projeção
 rep(`  const cityCx = (cityBbox[0] + cityBbox[2]) / 2;
   const cityCy = (cityBbox[1] + cityBbox[3]) / 2;`,
@@ -319,17 +416,91 @@ rep(`      districts.forEach(d => {
         ctx.fillStyle = "rgba(18, 24, 34, 0.5)";
         ctx.fill(dim, "evenodd");
       }`);
+// 5b. sem distrito ativo: limpa também os fios de afastamento (sobravam dois pontinhos ao voltar ao município)
+rep(`      if (pinsLayer.childElementCount) pinsLayer.replaceChildren();
+      activeSpiderVisual = null;
+      return;`,
+`      if (pinsLayer.childElementCount) pinsLayer.replaceChildren();
+      { const lv = section.querySelector("#pin-leaders"); if (lv && lv.childElementCount) lv.innerHTML = ""; }
+      activeSpiderVisual = null;
+      return;`);
+// 5c. na "aranha", CIEPs ficam em cima (ex.: CIEP 287 acima, APAE abaixo)
+rep(`        g.members.forEach((school, idx) => {
+          const angle = -Math.PI / 2`,
+`        [...g.members].sort((a, b) => isCiep(b) - isCiep(a)).forEach((school, idx) => {
+          const angle = -Math.PI / 2`);
+// 5d. grupo de escolas no mesmo ponto (ex.: Arcoverde + Medianeira): abre o leque ali mesmo, sem mover a câmera
+rep(`          if (spread < 2.2 || cam.zoom >= 15) {
+            spiderKey = key;
+            targetCam = {cx: avgX, cy: avgY, zoom: Math.max(cam.zoom, 15.5)};
+          } else {`,
+`          if (g.members.length <= 5 || spread < 0.6) {
+            spiderKey = key; lastPinRenderKey = ""; syncOverlayPins(true); return;
+          } else if (spread < 2.2 || cam.zoom >= 15) {
+            spiderKey = key;
+            targetCam = {cx: avgX, cy: avgY, zoom: Math.max(cam.zoom, 15.5)};
+          } else {`);
+// 5e. cada bolinha de grupo leva a chave do seu grupo (dois "2" diferentes não se confundem ao reaproveitar)
+rep(`        btn.innerHTML = \`<span class="tb-cluster-body">\${g.members.length}</span>\`;`,
+`        btn.dataset.k = key;
+        btn.innerHTML = \`<span class="tb-cluster-body">\${g.members.length}</span>\`;`);
+rep(`        closeBtn.innerHTML = \`<span class="tb-cluster-body">✕</span>\`;`,
+`        closeBtn.dataset.k = "x|" + key;
+        closeBtn.innerHTML = \`<span class="tb-cluster-body">✕</span>\`;`);
+// 5f. desempenho: o mapa para de desenhar quando sai da tela ou a aba fica oculta (e volta sozinho)
+rep(`  let lastTime = performance.now();`,
+`  let lastTime = performance.now(), mapOnScreen = true, mapLoopOn = true;
+  const resumeMap = () => { if (mapLoopOn || !mapOnScreen || document.hidden) return; mapLoopOn = true; lastTime = performance.now(); requestAnimationFrame(drawFrame); };
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { mapOnScreen = es[es.length - 1].isIntersecting; resumeMap(); }, {rootMargin: "120px"}).observe(stage);
+  document.addEventListener("visibilitychange", resumeMap);`);
+rep(`    syncOverlayPins(false);
+    requestAnimationFrame(drawFrame);
+  }`,
+`    syncOverlayPins(false);
+    if (mapOnScreen && !document.hidden) requestAnimationFrame(drawFrame); else mapLoopOn = false;
+  }`);
+// 5g. o mapa só é montado quando o navegador folga (ou quando o visitante chega perto dele): a página abre mais leve
+rep(`setupSchoolsMap();
+applyLanguage(currentLang);`,
+`{
+  let mapStarted = false;
+  const startMap = () => { if (mapStarted) return; mapStarted = true; setupSchoolsMap(); if (typeof window.__refreshFestCineMap === "function") window.__refreshFestCineMap(); };
+  if (/mapa|escola/i.test(location.hash)) startMap();
+  else {
+    const near = document.querySelector("#mapa-das-escolas")?.previousElementSibling || document.querySelector("#mapa-das-escolas")?.parentElement;
+    if (near && "IntersectionObserver" in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); startMap(); } }, {rootMargin: "1400px 0px"}); io.observe(near); }
+    ("requestIdleCallback" in window ? cb => requestIdleCallback(cb, {timeout: 3000}) : cb => setTimeout(cb, 1500))(() => setTimeout(startMap, 600));
+  }
+}
+applyLanguage(currentLang);`);
+// 5h. cabeçalho: conexão antecipada com as fontes, cor do tema, ícone e cartão de compartilhamento
+rep(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?`,
+`<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="theme-color" content="#a52121">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%8E%AC%3C/text%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="FestCine Estudantil · Barra do Piraí, a Cidade do Audiovisual">
+<meta property="og:description" content="Programação, locais, filmes e o mapa das escolas do FestCine Estudantil de Barra do Piraí.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?`);
 // 6. pins: se nada mudou além da câmera, só move os que já existem
 rep(`    if (spiderKey && !spiderFound) spiderKey = null;
     pinsLayer.replaceChildren(frag);`,
 `    if (spiderKey && !spiderFound) spiderKey = null;
     declutterPins(frag);
     const fresh = [...frag.children], old = [...pinsLayer.children];
-    const id = e => e.className + "|" + (e.getAttribute("aria-label") || e.textContent);
+    const id = e => e.className.split(" ").filter(c => c && c !== "is-highlighted" && c !== "is-selected" && c !== "tag-off").join(" ") + "|" + (e.dataset.k || e.getAttribute("aria-label") || e.textContent);
     if (old.length === fresh.length && old.every((e, i) => id(e) === id(fresh[i]))) {
-      old.forEach((e, i) => { e.style.left = fresh[i].style.left; e.style.top = fresh[i].style.top; e.classList.toggle("tag-off", fresh[i].classList.contains("tag-off")); });
+      old.forEach((e, i) => { e.style.left = fresh[i].style.left; e.style.top = fresh[i].style.top; for (const c of ["tag-off", "is-highlighted", "is-selected"]) e.classList.toggle(c, fresh[i].classList.contains(c)); });
     } else {
-      pinsLayer.replaceChildren(frag);
+      // reaproveita os ícones que continuam na tela (sem repetir a animação de entrada = sem piscar)
+      const pool = new Map();
+      old.forEach(e => { const k = id(e); if (!pool.has(k)) pool.set(k, []); pool.get(k).push(e); });
+      const out = fresh.map(f => { const l = pool.get(id(f)), o = l && l.shift(); if (!o) return f;
+        o.style.left = f.style.left; o.style.top = f.style.top; o.style.animation = "none";
+        for (const c of ["tag-off", "is-highlighted", "is-selected"]) o.classList.toggle(c, f.classList.contains(c)); return o; });
+      pinsLayer.replaceChildren(...out);
     }`);
 must(!/bakedCanvas|hiResValid|isBaked|bakeHiResViewport|loadedTerrainImg/.test(html), 'restos do motor antigo');
 fs.writeFileSync(siteOut, html);

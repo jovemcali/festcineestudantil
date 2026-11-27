@@ -298,6 +298,15 @@
     // do mais grosso para o mais fino; as camadas de baixo só dentro do município
     for (let lv = 0; lv < L; lv++) if (lv === 0 || L - lv <= 3 || lv === LRURAL) drawLevel(lv, true);
     drawLevel(L, false);
+    // bordas da região de fundo esmaecem no fundo do palco (em telas altas a região não cobre tudo)
+    {
+      const [lx, ty] = toScreen(areaPBox[0], areaPBox[1]), [rx, byy] = toScreen(areaPBox[2], areaPBox[3]), F = 90, col = "20, 23, 38";
+      const band = (x0, y0, x1, y1, gx0, gy0, gx1, gy1) => { const g = ctx.createLinearGradient(gx0, gy0, gx1, gy1); g.addColorStop(0, `rgba(${col}, 1)`); g.addColorStop(1, `rgba(${col}, 0)`); ctx.fillStyle = g; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); };
+      if (ty > -F) band(0, ty - 1, viewW, ty + F, 0, ty, 0, ty + F);
+      if (byy < viewH + F) band(0, byy - F, viewW, byy + 1, 0, byy, 0, byy - F);
+      if (lx > -F) band(lx - 1, 0, lx + F, viewH, lx, 0, lx + F, 0);
+      if (rx < viewW + F) band(rx - F, 0, rx + 1, viewH, rx, 0, rx - F, 0);
+    }
     // se o nível certo ainda falta, pede também o de cima (fica pronto antes e cobre melhor)
     if (L - 1 >= 1) { const keep = [...want.values()].filter(w => w.L === L); if (keep.length) for (const w of keep) ask(L - 1, Math.floor(w.tx / 2), Math.floor(w.ty / 2), w.p - 0.5); }
     if (!rendererReady) return want.size;

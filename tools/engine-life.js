@@ -131,6 +131,11 @@
       <rect x="17" y="6" width="6" height="7" rx="2.5" fill="#2d2d36"/><rect x="25" y="6" width="6" height="7" rx="2.5" fill="#2d2d36"/><path d="M22 9h4" stroke="#2d2d36" stroke-width="2.4"/>
       <circle cx="20" cy="8" r="1.4" fill="#7fd6f0"/><circle cx="28" cy="8" r="1.4" fill="#7fd6f0"/>
     </svg>`,
+    plane: () => `<svg viewBox="0 0 48 48" aria-hidden="true">${shadowSvg}
+      <g class="mini-plane"><path d="M8 26c8-2 22-3 32-1 3 .6 3 3 0 3.4-10 1.8-24 1.4-32-.6z" fill="#f4f1ea"/><path d="M22 25.5 30 15h4l-4 10.5z" fill="#d84a3a"/><path d="M23 28.6 30 36h4l-5-7.6z" fill="#c23e30"/>
+      <path d="M9 25.6 6 20h3l5 5.4z" fill="#d84a3a"/><path d="M32 25.4h6M18 25.8h8" stroke="#7fc3d9" stroke-width="1.6" stroke-linecap="round"/><circle cx="40.5" cy="26.6" r="1.1" fill="#3a3f4a"/></g>
+      <path d="M22 37v4M26 37v4" stroke="#8a8f98" stroke-width="1.4"/>
+    </svg>`,
     rivers: () => `<svg viewBox="0 0 48 48" aria-hidden="true">
       <path d="M2 30c8-4 14 4 22 0s14-6 22-2v8c-8-4-14 2-22 6S10 40 2 38z" fill="#2fb0cf"/>
       <path d="M24 30C22 20 26 12 20 4h7c4 8 0 16 3 26z" fill="#4ec2dc"/>
@@ -215,7 +220,8 @@
     {t: "farm", p: [437.3, 219.5]},
     {t: "farm", p: [443.8, 257.2]},
     {t: "waterpark", p: [293.0, 327.8]},
-    {t: "viewpoint", p: [584.6, 113.4]}
+    {t: "viewpoint", p: [584.6, 113.4]},
+    {t: "plane", p: [426.8, 159.8]}
   ].filter(c => hitTestDistrictIso(c.p[0], c.p[1]));
   const curiosLayer = section.querySelector("#tiny-curios");
   const curioEls = CURIOS.map(c => {
@@ -230,13 +236,27 @@
   // de longe (zoom < 6) viram pontos coloridos
   let lastPs = "", lastCompact = null;
   function updatePinScale() {
-    const z = cam.zoom, ps = Math.max(0.72, Math.min(1, (24 + 1.3 * z) / 50)).toFixed(3), compact = z < 6;
+    const z = cam.zoom, ps = Math.max(0.72, Math.min(1, (24 + 1.3 * z) / 50)).toFixed(3), compact = z < (viewW < 560 ? 3.6 : 6);
     if (ps !== lastPs) { lastPs = ps; pinsLayer.style.setProperty("--ps", ps); curiosLayer && curiosLayer.style.setProperty("--ps", ps); }
     if (compact !== lastCompact) { lastCompact = compact; pinsLayer.classList.toggle("is-compact", compact); curiosLayer && curiosLayer.classList.toggle("is-compact", compact); }
     const tags = z >= 11; if (tags !== pinsLayer.classList.contains("show-tags")) pinsLayer.classList.toggle("show-tags", tags);
   }
   // nome curto para a etiqueta: "C.E. Barão do Rio Bonito", "E.M. Conde Modesto Leal", "CIEP 284"
+  // escolas no mesmo prédio (mesmo ponto): a primeira desenha o prédio; a outra vira só uma etiqueta embaixo
+  function sharedPairs(list) {
+    const out = new Map();
+    return out; // desativado: escolas no mesmo prédio usam o agrupamento normal (bolinha com o número)
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      if (out.has(list[i]) || out.has(list[j])) continue;
+      if (Math.hypot(list[i].point[0] - list[j].point[0], list[i].point[1] - list[j].point[1]) < 0.05) { out.set(list[j], list[i]); list[j]._sharedWith = list[i]; }
+    }
+    return out;
+  }
   function shortName(school) {
+    if (school._sharedWith) return shortNameBase(school) + " · " + t("mapSameBuilding");
+    return shortNameBase(school);
+  }
+  function shortNameBase(school) {
     let n = school.name;
     const ciep = n.match(/\bCIEP\s*(\d+)/i); if (ciep) return "CIEP " + ciep[1];
     n = n.replace(/^Colégio Estadual\s+/i, "C.E. ").replace(/^Escola Estadual( Municipalizada)?\s+/i, "E.E. ").replace(/^Escola Municipal\s+/i, "E.M. ").replace(/^Instituto de Educação\s+/i, "I.E. ").replace(/\bProfessora?\b/g, "Prof.").replace(/\s*·.*$/, "").replace(/ de Barra do Piraí$/, "");
@@ -248,19 +268,27 @@
   function declutterPins(frag) {
     const ps = parseFloat(pinsLayer.style.getPropertyValue("--ps")) || 1, compact = pinsLayer.classList.contains("is-compact");
     const size = compact ? 18 : 46 * ps;
-    const items = [...frag.children].filter(e => e.matches(".tb-pin,.tb-cluster,.tb-landmark")).map(e => {
-      const x = parseFloat(e.style.left), y = parseFloat(e.style.top);
-      return {e, x, y, x0: x, y0: y, fixed: e.matches(".tb-cluster,.is-l,.is-spider"), r: e.matches(".is-l") ? size * 1.1 : e.matches(".tb-cluster") ? 18 : size * 0.5};
+    // cada ícone vira o retângulo que ele ocupa na tela (os genéricos ficam acima do ponto; os CIEPs, centrados)
+    const items = [...frag.children].filter(e => e.matches(".tb-pin,.tb-cluster,.tb-landmark") && !e.matches(".is-shared")).map(e => {
+      const x = parseFloat(e.style.left), y = parseFloat(e.style.top), body = e.querySelector(".tb-mini");
+      let w, h, cy;
+      if (e.matches(".tb-cluster")) { w = h = 32; cy = 0; }
+      else if (compact) { w = h = 22; cy = 0; }
+      else if (body && body.classList.contains("is-fp")) { w = (parseFloat(body.style.getPropertyValue("--w")) || 60) * ps * 1.0; h = (parseFloat(body.style.getPropertyValue("--h")) || 50) * ps * 0.62; cy = -h * 0.15; }
+      else { w = 58 * ps; h = 50 * ps; cy = -h * 0.4; }
+      return {e, x, y, x0: x, y0: y, w, h, cy, fixed: e.matches(".tb-cluster,.is-l,.is-spider")};
     });
-    for (let it = 0; it < 18; it++) {
+    for (let it = 0; it < 24; it++) {
       let moved = false;
       for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
-        const A = items[i], B2 = items[j], dx = B2.x - A.x, dy = (B2.y - A.y) * 1.25, d = Math.hypot(dx, dy) || 0.01, min = (A.r + B2.r) * 0.92;
-        if (d >= min) continue;
-        const push = (min - d) / 2, ux = dx / d, uy = dy / d / 1.25;
+        const A = items[i], B2 = items[j];
         if (A.fixed && B2.fixed) continue;
+        const ox = (A.w + B2.w) / 2 + 10 - Math.abs(B2.x - A.x), oy = (A.h + B2.h) / 2 + 6 - Math.abs((B2.y + B2.cy) - (A.y + A.cy));
+        if (ox <= 0 || oy <= 0) continue;
         const wa = A.fixed ? 0 : B2.fixed ? 1 : 0.5, wb = 1 - wa;
-        A.x -= ux * push * 2 * wa; A.y -= uy * push * 2 * wa; B2.x += ux * push * 2 * wb; B2.y += uy * push * 2 * wb; moved = true;
+        if (ox < oy) { const sgn = B2.x >= A.x ? 1 : -1; A.x -= sgn * ox * wa; B2.x += sgn * ox * wb; }
+        else { const sgn = (B2.y + B2.cy) >= (A.y + A.cy) ? 1 : -1; A.y -= sgn * oy * wa; B2.y += sgn * oy * wb; }
+        moved = true;
       }
       if (!moved) break;
     }
@@ -271,19 +299,32 @@
         lines += `<line x1="${it.x0.toFixed(1)}" y1="${it.y0.toFixed(1)}" x2="${it.x.toFixed(1)}" y2="${it.y.toFixed(1)}"/><circle cx="${it.x0.toFixed(1)}" cy="${it.y0.toFixed(1)}" r="2.6"/>`;
       }
     }
+    for (const e of frag.querySelectorAll(".tb-pin.is-shared")) {
+      const host = items.find(it => it.e.getAttribute("aria-label") === e.dataset.host);
+      if (host) { e.style.left = host.x.toFixed(1) + "px"; e.style.top = host.y.toFixed(1) + "px"; host.e.classList.add("has-shared"); }
+    }
     if (leadersEl) leadersEl.innerHTML = lines;
-    // etiquetas: as que se cruzam ficam para o hover; prioridade para premiadas e selecionada
+    [...frag.children].forEach((e, i) => { e.style.animationDelay = Math.min(i * 22, 400) + "ms"; });
+    // etiquetas: as que se cruzam (entre si, com o título do distrito, com outros ícones ou com a borda)
+    // ficam para o hover; prioridade para a selecionada e as premiadas
     const tags = items.filter(it => it.e.matches(".tb-pin")).sort((a, b) => (b.e.matches(".is-selected") - a.e.matches(".is-selected")) || (b.e.matches(".is-award") - a.e.matches(".is-award")));
     const placed = [];
+    const stR = stage.getBoundingClientRect();
+    if (focusEl && focusEl.firstChild) { const f = focusEl.getBoundingClientRect(); placed.push([f.left - stR.left - 6, f.top - stR.top - 6, f.right - stR.left + 6, f.bottom - stR.top + 6]); }
+    const ctr = section.querySelector(".map-floating-controls"); if (ctr) { const f = ctr.getBoundingClientRect(); placed.push([f.left - stR.left - 6, f.top - stR.top - 6, f.right - stR.left + 6, f.bottom - stR.top + 6]); }
+    const iconR = size * 0.42;
+    for (const it of items) placed.push([it.x - iconR, it.y - iconR * 1.6, it.x + iconR, it.y + iconR * 0.3]);
     for (const it of tags) {
-      const label = it.e.querySelector(".tb-tag"), w = (label ? label.textContent.length : 8) * 5.4 + 22, h = 17, ox = label ? (parseFloat(label.style.getPropertyValue("--tx")) || 0) * ps : 0, oy = label ? (parseFloat(label.style.getPropertyValue("--ty")) || 0) * ps : 0, x = it.x + ox - w / 2, y = it.y + oy + 6;
-      const box = [x, y, x + w, y + h], hit = placed.some(b => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]));
+      if (it.e.matches(".has-shared")) { it.e.classList.remove("tag-off"); continue; }
+      const label = it.e.querySelector(".tb-tag"), w = (label ? (label.querySelector(".tg-s") || label).textContent.length : 8) * (viewW < 560 ? 5.4 : 6.3) + 26, h = 18, ox = label ? (parseFloat(label.style.getPropertyValue("--tx")) || 0) * ps : 0, oy = label ? (parseFloat(label.style.getPropertyValue("--ty")) || 0) * ps : 0, x = it.x + ox - w / 2, y = it.y + oy + 6;
+      const box = [x, y, x + w, y + h], off = box[0] < 4 || box[2] > viewW - 4 || box[3] > viewH - 4, hit = off || placed.some(b => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]));
       it.e.classList.toggle("tag-off", hit);
       if (!hit) placed.push(box);
     }
   }
   function placeCurios() {
     updatePinScale();
+    if (typeof updateSchoolNav === "function" && schoolNav) updateSchoolNav();
     const show = cam.zoom >= cityFitZoom() * 2.4;
     const scale = Math.max(0.75, Math.min(1.35, cam.zoom / 10));
     if (curiosLayer) curiosLayer.style.setProperty("--mini-scale", scale.toFixed(3));
@@ -297,34 +338,43 @@
   }
 
   // ---------- nuvens: sprites pré-desenhados ----------
+  // nuvem isométrica: cada bolota tem o topo claro e a lateral de baixo sombreada (achatada como o chão)
   function makeCloudSprite(seed) {
-    const W = 320, H = 170, cv = document.createElement("canvas");
+    const W = 360, H = 190, cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
     let s = seed;
     const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
     const puffs = [];
-    const n = 7 + Math.floor(rnd() * 5);
-    for (let i = 0; i < n; i++) {
-      const x = 50 + rnd() * 220, r = 26 + rnd() * 34 * (1 - Math.abs(x - 160) / 200);
-      puffs.push([x, 112 - r * (0.55 + rnd() * 0.5), r]);
+    for (let i = 0; i < 9 + Math.floor(rnd() * 5); i++) {
+      const x = 60 + rnd() * 240, r = 30 + rnd() * 38 * (1 - Math.abs(x - 180) / 220);
+      puffs.push([x, 118 - r * (0.3 + rnd() * 0.45), r]);
     }
-    puffs.push([110, 100, 30], [210, 102, 28]);
-    // base azulada, corpo branco, topo dourado de sol
-    for (const [x, y, r] of puffs) { g.fillStyle = "#b8c8e6"; g.beginPath(); g.arc(x, y + 6, r, 0, 7); g.fill(); }
+    puffs.sort((a, b) => a[1] - b[1]);
+    const SQ = 0.62;
+    for (const [x, y, r] of puffs) { g.fillStyle = "#aeb9d6"; g.beginPath(); g.ellipse(x, y + r * 0.34, r, r * SQ, 0, 0, 7); g.fill(); }
+    for (const [x, y, r] of puffs) { g.fillStyle = "#c8d1e8"; g.beginPath(); g.ellipse(x, y + r * 0.18, r, r * SQ, 0, 0, 7); g.fill(); }
     for (const [x, y, r] of puffs) {
-      const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.1, x, y, r);
-      gr.addColorStop(0, "#fffdf6"); gr.addColorStop(0.7, "#f6f3ff"); gr.addColorStop(1, "#dfe6f7");
-      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      const gr = g.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+      gr.addColorStop(0, "#fffef9"); gr.addColorStop(0.75, "#f4f3fb"); gr.addColorStop(1, "#e2e7f6");
+      g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r * SQ, 0, 0, 7); g.fill();
     }
     g.globalCompositeOperation = "source-atop";
-    const top = g.createLinearGradient(0, 0, W, H);
-    top.addColorStop(0, "rgba(255, 214, 140, 0.35)"); top.addColorStop(0.6, "rgba(255, 214, 140, 0)");
+    const top = g.createLinearGradient(0, 0, W * 0.7, H);
+    top.addColorStop(0, "rgba(255, 214, 140, 0.32)"); top.addColorStop(0.6, "rgba(255, 214, 140, 0)");
     g.fillStyle = top; g.fillRect(0, 0, W, H);
-    g.fillStyle = "rgba(150, 165, 205, 0.35)"; g.fillRect(0, 118, W, H);
     return cv;
   }
   const cloudSprites = [11, 23, 37, 51].map(makeCloudSprite);
+  // sombra de cada nuvem: a própria silhueta, escura e desfocada (projetada no chão)
+  const cloudShadows = cloudSprites.map(src => {
+    const cv = document.createElement("canvas"); cv.width = src.width; cv.height = src.height;
+    const g = cv.getContext("2d");
+    if ("filter" in g) g.filter = "blur(9px)";
+    g.drawImage(src, 0, 0); g.filter = "none";
+    g.globalCompositeOperation = "source-in"; g.fillStyle = "rgb(12, 28, 38)"; g.fillRect(0, 0, cv.width, cv.height);
+    return cv;
+  });
   const shadowSprite = (() => {
     const cv = document.createElement("canvas"); cv.width = 160; cv.height = 80;
     const g = cv.getContext("2d"), gr = g.createRadialGradient(80, 40, 4, 80, 40, 78);
@@ -335,7 +385,20 @@
   const sky = [];
   {
     let s = 4242; const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-    for (let i = 0; i < 16; i++) sky.push({x: cityBbox[0] - 40 + rnd() * (cityBbox[2] - cityBbox[0] + 80), y: cityBbox[1] + rnd() * (cityBbox[3] - cityBbox[1]), size: 26 + rnd() * 30, alt: 30 + rnd() * 25, spr: i % 4, v: 0.9 + rnd() * 0.8});
+    // 12 nuvens: a maioria pequena, três grandes (passam devagar)
+    for (let i = 0; i < 12; i++) { const big = i % 4 === 0; sky.push({x: cityBbox[0] + rnd() * (cityBbox[2] - cityBbox[0]), y: cityBbox[1] + rnd() * (cityBbox[3] - cityBbox[1]) * 0.85, size: big ? 52 + rnd() * 34 : 16 + rnd() * 18, alt: big ? 45 + rnd() * 20 : 28 + rnd() * 22, spr: i % 4, v: big ? 0.5 + rnd() * 0.3 : 0.9 + rnd() * 0.8}); }
+    // banco de nuvens em volta do município: emoldura a maquete e cobre parte da região de fora
+    const [px0, py0, px1, py1] = cityPBox, per = 2 * ((px1 - px0) + (py1 - py0));
+    for (let i = 0; i < 0; i++) {
+      let u = (i + rnd() * 0.6) / 30 * per, P;
+      const m = 26 + rnd() * 60;
+      if (u < px1 - px0) P = [px0 + u, py0 - m];
+      else if ((u -= px1 - px0) < py1 - py0) P = [px1 + m, py0 + u];
+      else if ((u -= py1 - py0) < px1 - px0) P = [px1 - u, py1 + m];
+      else { u -= px1 - px0; P = [px0 - m, py1 - u]; }
+      const [wx, wy] = unproj(P[0], P[1]);
+      sky.push({x: wx, y: wy, size: 50 + rnd() * 46, alt: 20 + rnd() * 30, spr: i % 4, v: 0.25 + rnd() * 0.3, frame: true});
+    }
   }
   // ---------- pássaros, gavião, balão, barcos ----------
   const flocks = [];
@@ -351,13 +414,25 @@
   const hawk = {c: [408.8, 208.7]};
   const boats = (compiledRivers.length ? [0.08, 0.27, 0.46, 0.63, 0.81] : []).map((o, i) => ({tr: compiledRivers[0], o, v: (0.04 + i * 0.01) / compiledRivers[0].total * (i % 2 ? 1 : -1)}));
   const cinema = (landmarks || []).find(l => l.emoji === "🎬");
+  // trens: a linha mais longa leva a maria-fumaça; as outras, trens de carga
+  const trains = compiledRail.map((tr, k) => k === 0
+    ? {k, v: 0.22, o: 0, cars: 8, loco: "#1d1d22", colors: ["#a63c2c", "#c98a2e", "#a63c2c", "#7d5a3c"], steam: true}
+    : {k, v: (k % 2 ? -0.16 : 0.18), o: 0.37 * k, cars: 10 + (k % 3) * 3, loco: "#2f4b7c", colors: ["#6b5a4a", "#7a6a58", "#5c6670", "#8a5a3c"], freight: true});
+  // garças sobre os rios (grupos de 1 a 3) e borboletas
+  const egrets = compiledRivers.length ? Array.from({length: 7}, (_, i) => ({k: i % compiledRivers.length, o: i * 0.173, v: (i % 2 ? -1 : 1) * (0.35 + (i % 3) * 0.08), n: 1 + (i % 3)})) : [];
+  const butterflies = Array.from({length: 9}, (_, i) => ({alive: false, c: ["#ffd45e", "#ffffff", "#ff9b54", "#9fd8ff", "#f6a5c0"][i % 5]}));
+  // confete ao escolher uma escola
+  let confetti = [], lastSelected = null;
+  // "piuí!" de vez em quando
+  let piuiAt = 6;
 
   // vida no chão (dentro da transformação do mapa): barcos e sombras das nuvens
   function drawWorldLife(c, t, dt) {
     // sombras das nuvens
-    const fadeShadow = Math.max(0, Math.min(1, (14 - cam.zoom) / 8));
+    const fadeShadow = 0; // as sombras agora são desenhadas junto com as nuvens (silhueta projetada)
     if (fadeShadow > 0) {
       for (const cl of sky) {
+        if (cl.frame) continue;
         const w = cl.size * 1.6, h = cl.size * 0.8;
         c.globalAlpha = fadeShadow;
         c.drawImage(shadowSprite, cl.x - w / 2 + 6, cl.y - h / 2 + 10, w, h);
@@ -413,6 +488,29 @@
         c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
       }
     }
+    // trens: a maria-fumaça (vermelha e dourada) e trens de carga nas outras linhas
+    for (let i = 0; i < trains.length; i++) {
+      const tr = trains[i], track = compiledRail[tr.k]; if (!track) continue;
+      const sz = Math.max(0.14, Math.min(2.4, 4.6 / cam.zoom)), head = ((t * tr.v / track.total) + tr.o) % 1;
+      const dirSign = tr.v > 0 ? 1 : -1;
+      for (let w = tr.cars - 1; w >= 0; w--) {
+        const p = sampleTrack(track, head - dirSign * w * (sz * 2.15) / track.total);
+        c.save(); c.translate(p.x, p.y); c.rotate(p.angle);
+        c.fillStyle = "rgba(10, 14, 18, 0.4)"; c.fillRect(-sz + sz * 0.18, -sz * 0.46 + sz * 0.22, sz * 2, sz * 0.92);
+        c.fillStyle = w === 0 ? tr.loco : tr.colors[w % tr.colors.length];
+        c.fillRect(-sz, -sz * 0.46, sz * 2, sz * 0.92);
+        c.strokeStyle = "rgba(20, 16, 20, 0.6)"; c.lineWidth = sz * 0.14; c.strokeRect(-sz, -sz * 0.46, sz * 2, sz * 0.92);
+        if (tr.freight && w > 0) { c.fillStyle = "rgba(0,0,0,0.18)"; c.fillRect(-sz * 0.8, -sz * 0.3, sz * 1.6, sz * 0.6); }
+        c.restore();
+        if (w === 0) tr.at = [p.x, p.y];
+      }
+      if (tr.steam && tr.at) {
+        for (let k = 1; k <= 4; k++) {
+          const q = (t * 1.1 + k * 0.25) % 1, x = tr.at[0] + UPW[0] * q * sz * 3.2 - Math.cos(t) * 0.1 * sz, y = tr.at[1] + UPW[1] * q * sz * 3.2;
+          c.fillStyle = `rgba(250, 248, 242, ${(1 - q) * 0.6})`; c.beginPath(); c.arc(x, y, sz * (0.3 + q * 0.55), 0, 7); c.fill();
+        }
+      }
+    }
     if (cam.zoom > 4) {
       for (const b of boats) {
         const p = sampleTrack(b.tr, b.o + t * b.v);
@@ -445,6 +543,69 @@
         }
         c.restore();
       }
+    }
+    // garças brancas voando baixo ao longo dos rios
+    if (cam.zoom > 4 && animateMotion) {
+      c.save(); c.lineCap = "round";
+      for (const g of egrets) {
+        const rv = compiledRivers[g.k]; if (!rv) continue;
+        const p = sampleTrack(rv, (g.o + t * g.v / rv.total) % 1 + 1);
+        const [sx, sy] = worldToScreen(p.x, p.y); if (sx < -40 || sx > viewW + 40 || sy < -40 || sy > viewH + 60) continue;
+        for (let b = 0; b < g.n; b++) {
+          const bx = sx + (b - (g.n - 1) / 2) * 9 + Math.sin(t + b) * 2, by = sy - 22 - b * 3 + Math.sin(t * 0.8 + b * 2) * 2, flap = Math.sin(t * 3.2 + b * 1.7) * 3;
+          c.fillStyle = "rgba(20, 40, 50, 0.18)"; c.beginPath(); c.ellipse(bx + 3, sy + 2 + b, 3.4, 1.2, 0, 0, 7); c.fill();
+          c.strokeStyle = "#fbfbf6"; c.lineWidth = 1.6;
+          c.beginPath(); c.moveTo(bx - 6, by - flap); c.quadraticCurveTo(bx - 2.5, by - 2.5, bx, by); c.quadraticCurveTo(bx + 2.5, by - 2.5, bx + 6, by - flap); c.stroke();
+          c.strokeStyle = "#e9b84a"; c.lineWidth = 1; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + (g.v > 0 ? 3 : -3), by - 0.6); c.stroke();
+        }
+      }
+      c.restore();
+    }
+    // borboletas perto da mata, de bem perto
+    if (cam.zoom > 15 && animateMotion) {
+      for (let i = 0; i < butterflies.length; i++) {
+        const b = butterflies[i];
+        if (!b.alive || b.x < -20 || b.x > viewW + 20 || b.y < -20 || b.y > viewH + 20) Object.assign(b, {x: Math.random() * viewW, y: viewH * (0.25 + Math.random() * 0.7), alive: true, a: Math.random() * 6});
+        b.a += (Math.random() - 0.5) * 2.4 * dt; b.x += Math.cos(b.a) * 22 * dt; b.y += Math.sin(b.a) * 14 * dt + Math.sin(t * 6 + i) * 0.4;
+        const f = Math.abs(Math.sin(t * 14 + i)) * 0.9 + 0.1;
+        c.fillStyle = b.c; c.beginPath(); c.ellipse(b.x - 2 * f, b.y, 2.4 * f, 1.8, -0.4, 0, 7); c.ellipse(b.x + 2 * f, b.y, 2.4 * f, 1.8, 0.4, 0, 7); c.fill();
+        c.fillStyle = "#2a2230"; c.fillRect(b.x - 0.4, b.y - 1.4, 0.8, 2.8);
+      }
+    }
+    // "piuí!" da maria-fumaça
+    if (trains[0] && trains[0].at && cam.zoom > 5 && animateMotion) {
+      if (t > piuiAt + 2.2) piuiAt = t + 9 + Math.random() * 8;
+      if (t > piuiAt && t < piuiAt + 2.2) {
+        const [sx, sy] = worldToScreen(trains[0].at[0], trains[0].at[1]), q = (t - piuiAt) / 2.2, y = sy - 26 - q * 10;
+        if (sx > 0 && sx < viewW && y > 0 && y < viewH) {
+          c.globalAlpha = Math.min(1, (1 - q) * 3); c.font = "900 11px Archivo, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+          const w = c.measureText("piuí!").width + 12;
+          c.fillStyle = "#fffaf0"; c.beginPath(); c.roundRect(sx - w / 2, y - 9, w, 18, 9); c.fill();
+          c.beginPath(); c.moveTo(sx - 3, y + 8); c.lineTo(sx + 2, y + 14); c.lineTo(sx + 4, y + 8); c.fill();
+          c.fillStyle = "#a63c2c"; c.fillText("piuí!", sx, y + 0.5); c.globalAlpha = 1;
+        }
+      }
+    }
+    // confete com claquetes e estrelas quando uma escola é escolhida
+    if (selectedSchool !== lastSelected) {
+      lastSelected = selectedSchool;
+      if (selectedSchool && animateMotion) {
+        const [sx, sy] = worldToScreen(selectedSchool.point[0], selectedSchool.point[1]);
+        const cols = ["#f1b84b", "#c42828", "#2f9e9a", "#fffaf0", "#7d5aa6", "#3f78b5"];
+        confetti = Array.from({length: 34}, (_, i) => ({x: sx, y: sy - 24, vx: (Math.random() - 0.5) * 260, vy: -160 - Math.random() * 220, r: Math.random() * 6, vr: (Math.random() - 0.5) * 12, life: 1.3 + Math.random() * 0.6, c: cols[i % cols.length], kind: i % 7 === 0 ? "clap" : i % 3 === 0 ? "star" : "bit"}));
+      }
+    }
+    if (confetti.length) {
+      for (const p of confetti) {
+        p.vy += 520 * dt; p.vx *= 0.985; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.life -= dt;
+        if (p.life <= 0) continue;
+        c.save(); c.globalAlpha = Math.min(1, p.life * 1.6); c.translate(p.x, p.y); c.rotate(p.r);
+        if (p.kind === "clap") { c.fillStyle = "#1d1d22"; c.fillRect(-5, -3, 10, 7); c.fillStyle = "#fffaf0"; c.fillRect(-5, -5, 10, 2); c.fillStyle = "#1d1d22"; c.fillRect(-3, -5, 2, 2); c.fillRect(1, -5, 2, 2); }
+        else if (p.kind === "star") { c.fillStyle = p.c; c.font = "12px sans-serif"; c.textAlign = "center"; c.fillText("✦", 0, 4); }
+        else { c.fillStyle = p.c; c.fillRect(-3, -1.5, 6, 3); }
+        c.restore();
+      }
+      confetti = confetti.filter(p => p.life > 0);
     }
     // gavião rodando sobre a Pedra do Gavião
     if (cam.zoom > fitZ * 1.8) {
@@ -487,14 +648,25 @@
     }
     // nuvens (de longe aparecem inteiras; de perto ficam translúcidas e somem)
     const fade = Math.max(0, Math.min(1, (fitZ * 5 - cam.zoom) / (fitZ * 3)));
+    // primeiro as sombras (no chão, sob cada nuvem, levemente para o lado oposto ao sol)
+    if (fade > 0.01) for (const cl of sky) {
+      if (cl.frame) continue;
+      const [sx, sy] = worldToScreen(cl.x, cl.y);
+      const w = cl.size * cam.zoom * 1.4, h = w * 0.53;
+      if (sx + w < 0 || sx - w > viewW || sy + h < 0 || sy - h > viewH) continue;
+      const off = Math.max(10, cl.alt * cam.zoom * 0.35);
+      c.globalAlpha = fade * 0.55;
+      c.drawImage(cloudShadows[cl.spr], sx - w * 0.47 + off * 0.6, sy - h * 0.25 + off * 0.5, w * 0.95, h * 0.7);
+    }
     for (const cl of sky) {
-      cl.x += 0.25 * cl.v * dt;
-      if (cl.x > cityBbox[2] + 60) cl.x = cityBbox[0] - 60;
-      if (fade <= 0.01) continue;
+      if (!cl.frame) { cl.x += 0.25 * cl.v * dt; if (cl.x > cityBbox[2] + 60) cl.x = cityBbox[0] - 60; }
+      else cl.x += Math.sin(t * 0.05 + cl.size) * 0.02;
+      const f2 = cl.frame ? Math.max(0, Math.min(1, (fitZ * 3 - cam.zoom) / (fitZ * 1.6))) : fade;
+      if (f2 <= 0.01) continue;
       const [sx, sy] = worldToScreen(cl.x, cl.y);
       const w = cl.size * cam.zoom * 1.4, h = w * 0.53, y = sy - cl.alt * cam.zoom * 0.5;
       if (sx + w < 0 || sx - w > viewW || y + h < 0 || y - h > viewH) continue;
-      c.globalAlpha = fade * 0.92;
+      c.globalAlpha = f2 * (cl.frame ? 0.97 : cl.size > 40 ? 0.8 : 0.74);
       c.drawImage(cloudSprites[cl.spr], sx - w / 2, y - h / 2, w, h);
     }
     c.globalAlpha = 1;
@@ -556,3 +728,121 @@
     const [wx, wy] = screenToWorld(viewW / 2, viewH / 2), hit = hitTestDistrictIso(wx, wy);
     if (hit && hit.id !== activeDistrict.id) { activeDistrict = hit; selectedSchool = null; spiderKey = null; hideTooltip(); updateUI(); }
   }
+
+  // no celular (painel embaixo do mapa): ao tocar numa escola no mapa, a página desce até a lista de filmes
+  const stackedLayout = matchMedia("(max-width: 960px)");
+  function revealFilms() {
+    if (!stackedLayout.matches) return;
+    setTimeout(() => {
+      const target = section.querySelector(".schools-map-selection") || section.querySelector(".schools-map-panel");
+      if (!target) return;
+      const top = target.getBoundingClientRect().top + scrollY - 84;
+      window.scrollTo({top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+    }, 420);
+  }
+  // e um atalho para voltar ao mapa
+  {
+    const panelEl = section.querySelector(".schools-map-panel");
+    if (panelEl && !panelEl.querySelector(".map-back-to-map")) {
+      const bt = element("button");
+      bt.type = "button"; bt.className = "map-back-to-map"; bt.textContent = t("mapBackToMap");
+      bt.addEventListener("click", () => { const top = stage.getBoundingClientRect().top + scrollY - 76; window.scrollTo({top, behavior: "smooth"}); });
+      panelEl.prepend(bt);
+      window.__festcineBackLabel = () => { bt.textContent = t("mapBackToMap"); };
+    }
+  }
+
+  // ---------- celular: um dedo rola a página; dois dedos movem e dão zoom; tela cheia para explorar ----------
+  const hintEl = element("div"); hintEl.className = "map-touch-hint"; stage.append(hintEl);
+  let hintTimer = 0;
+  function showTouchHint() {
+    hintEl.textContent = t("mapTouchHint");
+    hintEl.classList.add("is-on"); clearTimeout(hintTimer); hintTimer = setTimeout(() => hintEl.classList.remove("is-on"), 1700);
+  }
+  function handleMapTap(sx, sy) {
+    const [wx, wy] = screenToWorld(sx, sy), hit = hitTestDistrict(wx, wy);
+    if (!activeDistrict) { if (hit) focusDistrict(hit); return; }
+    if (spiderKey) { spiderKey = null; lastPinRenderKey = ""; syncOverlayPins(true); return; }
+    if (hit && hit.id !== activeDistrict.id) focusDistrict(hit);
+    else if (hit) targetCam = {cx: wx, cy: wy, zoom: Math.min(34, targetCam.zoom * 1.7)};
+    else focusDistrict(null);
+  }
+  let touchStart = null, pinch = null, hintShownFor = null;
+  const local = tch => { const r = stage.getBoundingClientRect(); return [tch.clientX - r.left, tch.clientY - r.top]; };
+  stage.addEventListener("touchstart", e => {
+    if (e.target.closest("button")) { touchStart = null; return; }
+    if (e.touches.length === 2) {
+      const [a, b] = [local(e.touches[0]), local(e.touches[1])], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, zoom: cam.zoom, w: screenToWorld(mid[0], mid[1])};
+      touchStart = null; e.preventDefault();
+    } else if (e.touches.length === 1) touchStart = {p: local(e.touches[0]), t: performance.now(), moved: false};
+  }, {passive: false});
+  stage.addEventListener("touchmove", e => {
+    if (pinch && e.touches.length === 2) {
+      e.preventDefault();
+      const [a, b] = [local(e.touches[0]), local(e.touches[1])], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const z = Math.max(cityFitZoom() * 0.97, Math.min(34, pinch.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d));
+      const [ux, uy] = unproj((mid[0] - viewW / 2) / z, (mid[1] - viewH / 2) / z);
+      cam.zoom = targetCam.zoom = z; cam.cx = targetCam.cx = pinch.w[0] - ux; cam.cy = targetCam.cy = pinch.w[1] - uy;
+      lastPanAt = performance.now();
+      return;
+    }
+    if (touchStart && e.touches.length === 1) {
+      const p = local(e.touches[0]);
+      if (!touchStart.moved && Math.hypot(p[0] - touchStart.p[0], p[1] - touchStart.p[1]) > 10) {
+        touchStart.moved = true;
+        if (!stage.classList.contains("is-immersive") && hintShownFor !== touchStart) { hintShownFor = touchStart; showTouchHint(); }
+      }
+    }
+  }, {passive: false});
+  stage.addEventListener("touchend", e => {
+    if (pinch && e.touches.length < 2) {
+      pinch = null;
+      const fit = cityFitZoom(), [wx, wy] = screenToWorld(viewW / 2, viewH / 2);
+      if (activeDistrict && cam.zoom < fit * 1.6) releaseDistrict();
+      else if (!activeDistrict && cam.zoom > fit * 2.2) { const h = hitTestDistrict(wx, wy); if (h) { activeDistrict = h; selectedSchool = null; spiderKey = null; updateUI(); } }
+    }
+    if (touchStart && !touchStart.moved && performance.now() - touchStart.t < 350 && !stage.classList.contains("is-immersive")) {
+      handleMapTap(touchStart.p[0], touchStart.p[1]);
+    }
+    touchStart = null;
+  });
+  // tela cheia (no celular): um dedo arrasta o mapa
+  {
+    const controls = section.querySelector(".map-floating-controls");
+    if (controls) {
+      const fb = element("button"); fb.type = "button"; fb.className = "map-btn-full";
+      const setLabel = () => { const on = stage.classList.contains("is-immersive"); fb.textContent = on ? "✕" : "⤢"; fb.setAttribute("aria-label", t(on ? "mapExitFull" : "mapEnterFull")); fb.title = fb.getAttribute("aria-label"); };
+      fb.addEventListener("click", ev => {
+        ev.stopPropagation();
+        const on = !stage.classList.contains("is-immersive");
+        stage.classList.toggle("is-immersive", on); document.body.classList.toggle("map-immersive", on);
+        setLabel(); lastPinRenderKey = "";
+        if (navigator.vibrate) try { navigator.vibrate(8); } catch (_e) {}
+      });
+      controls.prepend(fb); setLabel();
+      document.addEventListener("keydown", ev => { if (ev.key === "Escape" && stage.classList.contains("is-immersive")) fb.click(); });
+      window.__festcineFullLabel = setLabel;
+    }
+  }
+  // ---------- com uma escola aberta: ‹ anterior · próxima › e ✕ sair, no topo do mapa ----------
+  const schoolNav = element("div"); schoolNav.className = "map-schoolnav"; stage.append(schoolNav);
+  let schoolNavKey = "";
+  function closeSchool() { selectedSchool = null; spiderKey = null; hideTooltip(); renderPanel(); lastPinRenderKey = ""; }
+  function updateSchoolNav() {
+    const sc = selectedSchool, list = sc && activeDistrict ? schoolsIn(activeDistrict, true) : [], i = sc ? list.indexOf(sc) : -1;
+    const key = i >= 0 ? currentLang + "|" + sc.name + "|" + list.length : "";
+    if (key === schoolNavKey) return;
+    schoolNavKey = key;
+    schoolNav.classList.toggle("is-on", !!key);
+    if (!key) return;
+    const n = list.length, go = d => () => { selectSchool(list[(i + d + n) % n]); revealFilms(); };
+    schoolNav.innerHTML = `${n > 1 ? `<button type="button" class="sn-step" data-d="-1" aria-label="${t("mapPrevSchool")}" title="${t("mapPrevSchool")}">‹</button>` : ""}<span class="sn-name"><b>${i + 1}/${n}</b> <span></span></span>${n > 1 ? `<button type="button" class="sn-step" data-d="1" aria-label="${t("mapNextSchool")}" title="${t("mapNextSchool")}">›</button>` : ""}<button type="button" class="sn-x" aria-label="${t("mapCloseSchool")}" title="${t("mapCloseSchool")}">✕</button>`;
+    schoolNav.querySelector(".sn-name span").textContent = shortName(sc);
+    schoolNav.querySelectorAll(".sn-step").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); go(+b.dataset.d)(); }));
+    schoolNav.querySelector(".sn-x").addEventListener("click", ev => { ev.stopPropagation(); closeSchool(); });
+  }
+  document.addEventListener("keydown", ev => {
+    if (ev.key !== "Escape" || !selectedSchool || stage.classList.contains("is-immersive") || (ev.target.closest && ev.target.closest("input,select,textarea"))) return;
+    closeSchool();
+  });
