@@ -61,7 +61,7 @@ rep('const {cityBbox, districts, terrainDay, urbanTiles, layers, trainTracks, ca
 
 // 2b. miniaturas, referências e vida: entram depois das trilhas compiladas (precisam delas)
 rep(`  // State
-  let activeDistrict = null;`, fs.readFileSync(path.join(path.dirname(engineFile), 'engine-life.js'), 'utf8') + fs.readFileSync(path.join(path.dirname(engineFile), 'school-icons.js'), 'utf8') + `
+  let activeDistrict = null;`, fs.readFileSync(path.join(path.dirname(engineFile), 'engine-life.js'), 'utf8') + fs.readFileSync(path.join(path.dirname(engineFile), 'engine-scale.js'), 'utf8').replace('__SCALE_GEO__', () => fs.readFileSync(path.join(B, 'scale-geo.json'), 'utf8')) + fs.readFileSync(path.join(path.dirname(engineFile), 'school-icons.js'), 'utf8') + `
   // State
   let activeDistrict = null;`);
 // clique: distrito certo mesmo com o motor novo
@@ -236,6 +236,72 @@ body.map-immersive{overflow:hidden;overscroll-behavior:none}
 .tiny-canvas-stage.has-sheet:not([data-sheet=map]) :is(.map-floating-controls,.map-district-nav,.map-explore-actions){visibility:hidden}
 .schools-map-stage:has(> .tiny-canvas-stage.has-sheet) > .schools-map-footer-bar,
 .schools-map-stage:has(> .tiny-canvas-stage.has-sheet:not([data-sheet=map])) > .map-explore-actions{display:none}
+/* escalas: Local · Nacional · Internacional */
+.schools-map-layout[hidden]{display:none!important}
+.scale-tabs{display:inline-flex;gap:4px;margin:0 0 12px;padding:4px;border:1px solid #f1b84b40;border-radius:999px;background:#1d202e}
+.scale-tab{border:0;border-radius:999px;padding:8px 16px;background:transparent;color:#f7efe4c0;font:800 .82rem/1 Archivo,system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s}
+.scale-tab:hover{color:#fff}
+.scale-tab.is-on{background:#f1b84b;color:#1d202e}
+.scale-tab:focus-visible{outline:2px solid #ffdf94;outline-offset:2px}
+@media(max-width:640px){.scale-tabs{display:flex;width:100%}.scale-tab{flex:1;padding:10px 6px}}
+.schools-map-stage .tiny-canvas-stage.scale-stage{cursor:default;touch-action:pan-y;background:radial-gradient(ellipse at 50% 38%,#232a3c,#141824 70%)}
+.scale-wrap .sc-place{color:#fffaf0}
+.scale-svg{position:absolute;inset:0;width:100%;height:100%;display:block;filter:drop-shadow(0 10px 12px #0008)}
+.scale-pins{position:absolute;inset:0;pointer-events:none;z-index:5}
+.sc-ctx{fill:#252b34;stroke:#323a46;stroke-width:.7;vector-effect:non-scaling-stroke}
+.sc-side use{fill:#7a4f2c;stroke:#7a4f2c;stroke-width:2;vector-effect:non-scaling-stroke}
+.sc-top{fill:#3d5a3a;stroke:#24332a;stroke-width:.8;vector-effect:non-scaling-stroke;transition:fill .25s,opacity .25s}
+.sc-top.is-home{fill:#466e3b}
+.sc-top.is-lit{fill:#5e9e42;stroke:#f1b84b;stroke-width:1.4;cursor:pointer}
+.sc-top.is-lit:hover,.sc-top.is-hover{fill:#74b350}
+.scale-svg.has-focus .sc-top.is-lit:not(.is-on){opacity:.6}
+.sc-top.is-on{fill:#80c457;stroke:#ffdf94;stroke-width:2.6}
+.sc-arc{fill:none;stroke:#f1b84b;stroke-width:2;stroke-dasharray:7 7;vector-effect:non-scaling-stroke;opacity:.85;animation:sc-dash 1.4s linear infinite}
+.sc-arc.is-on{stroke:#ffdf94;stroke-width:3.4;opacity:1}
+.scale-svg.has-focus .sc-arc:not(.is-on){opacity:.3}
+@keyframes sc-dash{to{stroke-dashoffset:-14}}
+.sc-origin{fill:#e0533d;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.sc-origin-label{position:absolute;translate:-50% 9px;color:#fffaf0;font:800 .66rem/1 Archivo,system-ui,sans-serif;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 6px #000}
+.sc-pin{position:absolute;translate:-50% -50%;display:block;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;animation:sc-pop .35s cubic-bezier(.2,1.4,.4,1) both}
+.sc-pin span{position:relative;display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border:1.5px solid #f1b84b;border-radius:999px;background:#2a2230;color:#ffdf94;font:800 .64rem/1 Archivo,system-ui,sans-serif;box-shadow:0 2px 7px #000a;transition:scale .18s,background .18s,color .18s}
+.sc-pin b{position:absolute;left:50%;top:calc(100% + 2px);translate:-50% 0;color:#fffaf0;font:800 .62rem/1.1 Archivo,system-ui,sans-serif;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 4px #000,0 0 7px #000c;pointer-events:none}
+.sc-pin.no-label:not(:hover):not(.is-on):not(.is-hover):not(:focus-visible) b{display:none}
+.sc-pin.has-award span::after{content:"★";position:absolute;top:-8px;right:-6px;color:#f1b84b;font-size:.62rem;text-shadow:0 0 3px #000,0 0 2px #000}
+.sc-pin:hover,.sc-pin.is-on,.sc-pin.is-hover,.sc-pin:focus-visible{z-index:3}
+.sc-pin:hover span,.sc-pin.is-on span,.sc-pin.is-hover span{scale:1.18;background:#f1b84b;color:#1d202e}
+.sc-pin:hover b,.sc-pin.is-on b,.sc-pin.is-hover b{color:#ffdf94}
+.sc-pin:focus-visible{outline:none}.sc-pin:focus-visible span{outline:2px solid #fff;outline-offset:2px}
+@keyframes sc-pop{from{opacity:0;scale:.4}}
+@media(max-width:640px){.sc-pin span{min-width:17px;height:17px;padding:0 4px;font-size:.58rem}.sc-pin b{font-size:.56rem}}
+@media (prefers-reduced-motion:reduce){.sc-pin{animation:none}}
+.sc-code{display:grid!important;place-items:center;font:800 .74rem/1 Archivo,system-ui,sans-serif!important;color:#ffdf94}
+.sc-sil{width:78%;height:78%;overflow:visible}
+.sc-sil path{fill:#5e9e42;stroke:#f1b84b;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.sc-origin-label.is-link{padding:3px 6px;border:0;border-radius:6px;background:none;cursor:pointer;pointer-events:auto;text-decoration:underline dotted #ffdf94 1.5px;text-underline-offset:3px}
+.sc-origin-label.is-link:hover,.sc-origin-label.is-link:focus-visible{background:#1d202ecc;color:#ffdf94;outline:none}
+.sc-top.is-home.is-link{cursor:pointer}
+.sc-top.is-home.is-link:hover{fill:#5a8a48;stroke:#ffdf94;stroke-width:1.6}
+.sc-archive{display:inline-block;margin:14px 0 4px;color:#ffdf94;font:800 .82rem/1.2 Archivo,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
+.sc-archive:hover{color:#fff}
+.schools-map-films li:has(.map-film-play){display:flex;align-items:center;gap:6px}
+.schools-map-films li:has(.map-film-play)>a:first-child{flex:1;min-width:0}
+.map-film-play{flex:none;display:grid;place-items:center;width:32px;height:32px;padding-left:2px;border-radius:50%;background:#f1b84b;color:#1d202e!important;font-size:.78rem;text-decoration:none!important;box-shadow:0 2px 6px #0006;transition:scale .15s}
+.map-film-play:hover,.map-film-play:focus-visible{scale:1.1;outline:none;box-shadow:0 0 0 2px #fff}
+.sc-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:14px}
+.sc-foot .sc-archive{margin:0}
+.sc-share{padding:7px 12px;border:1px solid #f1b84b80;border-radius:999px;background:#f1b84b1a;color:#ffdf94;font:800 .78rem/1 Archivo,system-ui,sans-serif;cursor:pointer}
+.sc-share:hover,.sc-share.is-done{background:#f1b84b;color:#1d202e}
+.scale-panel>.schools-map-filters{margin:0 0 12px}
+.scale-wrap .regions-grid{grid-auto-rows:auto!important;align-content:start!important;flex:none!important}
+.scale-wrap .region-card-btn.is-hover{border-color:#f1b84b99;background:#ffffff0d}
+.scale-tab-n{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:999px;background:#ffffff1a;font-size:.68rem;vertical-align:1px}
+.scale-tab.is-on .scale-tab-n{background:#1d202e33}
+@media(max-width:640px){.scale-tab-n{margin-left:4px;padding:1px 4px;font-size:.6rem}}
+.sc-km{display:block;margin-top:3px;color:#ffdf94;font:700 .74rem/1.2 Archivo,system-ui,sans-serif}
+.sc-home-hint{position:absolute;left:12px;bottom:12px;padding:6px 11px;border:1px solid #f1b84b66;border-radius:999px;background:#1d202ee6;color:#ffdf94;font:800 .72rem/1 Archivo,system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 12px #0008}
+.film-row-school{display:block;margin-top:2px;color:#aab3c8;font:600 .74rem/1.3 Archivo,system-ui,sans-serif}
+.sc-note{margin:2px 0 10px;color:#ffdf94;font-size:.82rem}
+@media (prefers-reduced-motion:reduce){.sc-arc{animation:none}}
 .tb-cluster:not(.is-close):hover .tb-cluster-body{scale:1.12;transition:scale .15s}
 @media (prefers-reduced-motion:reduce){.tb-pin.is-selected::before{animation:none!important;opacity:.7}}
 .map-focus::before{content:"";position:absolute;inset:-46px -80px -34px -46px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 70% 75% at 30% 62%,#0b0e18d9,#0b0e1880 45%,transparent 72%)}
@@ -353,7 +419,8 @@ rep('`${g.members.length} ${t("schoolPlural")} · clique para abrir`', '`${g.mem
 rep(`let currentLang = "pt";`, fs.readFileSync(path.join(path.dirname(engineFile), 'i18n-extra.js'), 'utf8') + fs.readFileSync(path.join(path.dirname(engineFile), 'i18n-synopses.js'), 'utf8') + `
 let currentLang = "pt";`);
 rep(`  document.title = t("pageTitle");`, `  document.title = t("pageTitle");
-  xlApply(lang);`);
+  xlApply(lang);
+  if (window.__festcineScaleLang) window.__festcineScaleLang();`);
 // O marcador abre a ficha no mapa móvel; a lista pode levar até a escola.
 rep(`        selectSchool(school, !isSpider);`, `        chooseSchool(school, !isSpider && !sheetMode());
         revealFilms();`);
@@ -749,5 +816,10 @@ rep(`    if (spiderKey && !spiderFound) spiderKey = null;
       pinsLayer.replaceChildren(...out);
     }`);
 must(!/bakedCanvas|hiResValid|isBaked|bakeHiResViewport|loadedTerrainImg/.test(html), 'restos do motor antigo');
+// ▶ assistir direto da lista de filmes do mapa local
+{ const a = `        item.append(movie);
+        list.append(item);`; must(html.includes(a), "lista de filmes do mapa"); html = html.split(a).join(`        item.append(movie);
+        if (film.id) { const play = link("▶", "#acervo", "map-film-play film-preview"); play.setAttribute("data-archive-route", filmProfileHref(film)); play.setAttribute("aria-label", t("scaleWatch") + ": " + film.title); play.title = t("scaleWatch"); item.append(play); }
+        list.append(item);`); }
 fs.writeFileSync(siteOut, html);
 console.log('ok', (html.length / 1e6).toFixed(2), 'MB');
