@@ -22,6 +22,25 @@ const XL = {
   "Voltar ao início": ["Back to top", "Torna all'inizio", "Volver al inicio", "Retour en haut", "Nach oben"],
   "Público no CineShow durante a abertura do FestCine": ["Audience at CineShow during the FestCine opening", "Pubblico al CineShow durante l'apertura del FestCine", "Público en el CineShow durante la apertura del FestCine", "Public au CineShow lors de l'ouverture du FestCine", "Publikum im CineShow bei der Eröffnung des FestCine"],
   "Números do FestCine e de Barra do Piraí": ["FestCine and Barra do Piraí in numbers", "I numeri del FestCine e di Barra do Piraí", "Cifras del FestCine y de Barra do Piraí", "Le FestCine et Barra do Piraí en chiffres", "FestCine und Barra do Piraí in Zahlen"],
+  // depois do festival
+  "Vencedores de 2026": ["2026 winners", "Vincitori del 2026", "Ganadores de 2026", "Lauréats 2026", "Gewinner 2026"],
+  "Quer participar da próxima edição? Acompanhe o festival no Instagram ↗": ["Want to take part in the next edition? Follow the festival on Instagram ↗", "Vuoi partecipare alla prossima edizione? Segui il festival su Instagram ↗", "¿Quieres participar en la próxima edición? Sigue el festival en Instagram ↗", "Envie de participer à la prochaine édition ? Suivez le festival sur Instagram ↗", "Bei der nächsten Ausgabe dabei sein? Folge dem Festival auf Instagram ↗"],
+  "Mostra Competitiva Local": ["Local Competition", "Rassegna Competitiva Locale", "Muestra Competitiva Local", "Compétition locale", "Lokaler Wettbewerb"],
+  "Troféu Dom Quixote": ["Dom Quixote Trophy", "Trofeo Dom Quixote", "Trofeo Dom Quixote", "Trophée Dom Quixote", "Dom-Quixote-Trophäe"],
+  "Ver no acervo": ["See in the archive", "Vedi nell’archivio", "Ver en el archivo", "Voir dans les archives", "Im Archiv ansehen"],
+  "A 11ª edição em números": ["The 11th edition in numbers", "L’11ª edizione in numeri", "La 11ª edición en cifras", "La 11e édition en chiffres", "Die 11. Ausgabe in Zahlen"],
+  "dias de festival": ["festival days", "giorni di festival", "días de festival", "jours de festival", "Festivaltage"],
+  "sessões gratuitas": ["free screenings", "proiezioni gratuite", "sesiones gratuitas", "séances gratuites", "kostenlose Vorführungen"],
+  "curtas exibidos": ["shorts screened", "corti proiettati", "cortos exhibidos", "courts projetés", "gezeigte Kurzfilme"],
+  "espaços na cidade": ["venues in the city", "spazi in città", "espacios en la ciudad", "lieux dans la ville", "Spielorte in der Stadt"],
+  "Melhor fotografia": ["Best cinematography", "Miglior fotografia", "Mejor fotografía", "Meilleure photographie", "Beste Kamera"],
+  "Melhor arte": ["Best production design", "Miglior scenografia", "Mejor dirección de arte", "Meilleurs décors", "Bestes Szenenbild"],
+  "Melhor roteiro": ["Best screenplay", "Miglior sceneggiatura", "Mejor guion", "Meilleur scénario", "Bestes Drehbuch"],
+  "Compartilhar filme": ["Share film", "Condividi il film", "Compartir película", "Partager le film", "Film teilen"],
+  "Link copiado": ["Link copied", "Link copiato", "Enlace copiado", "Lien copié", "Link kopiert"],
+  "Um projeto": ["A project by", "Un progetto di", "Un proyecto de", "Un projet de", "Ein Projekt von"],
+  "Apoio": ["Support", "Sostegno", "Apoyo", "Soutien", "Unterstützung"],
+  "Realização": ["Produced by", "Realizzazione", "Realización", "Réalisation", "Veranstalter"],
   // programação
   "Dias da programação": ["Schedule days", "Giorni del programma", "Días de la programación", "Jours du programme", "Programmtage"],
   "Salvar dia": ["Save day", "Salva il giorno", "Guardar día", "Enregistrer le jour", "Tag speichern"],
@@ -237,15 +256,16 @@ function xlText(s, li) {
   }
   return r == null ? s : lead + r + tail;
 }
-const xlOrig = new WeakMap(), XL_ATTRS = ["aria-label", "title", "alt", "placeholder"];
+const xlOrig = new WeakMap(), xlLast = new WeakMap(), XL_ATTRS = ["aria-label", "title", "alt", "placeholder"];
 let xlBusy = false;
 function xlNode(root) {
   const li = XL_LANGS.indexOf(xlLang);
   const doText = n => {
     const el = n.parentElement; if (!el || el.closest("script,style,template")) return;
     let orig = xlOrig.get(n);
-    if (orig === undefined || (n.nodeValue !== orig && n.nodeValue !== xlText(orig, li < 0 ? 0 : li) && li >= 0)) { orig = n.nodeValue; xlOrig.set(n, orig); }
+    if (orig === undefined || (n.nodeValue !== orig && n.nodeValue !== xlLast.get(n) && n.nodeValue !== xlText(orig, li < 0 ? 0 : li) && li >= 0)) { orig = n.nodeValue; xlOrig.set(n, orig); }
     const want = li < 0 ? orig : xlText(orig, li);
+    xlLast.set(n, want);
     if (n.nodeValue !== want) n.nodeValue = want;
   };
   const doEl = el => {
@@ -253,8 +273,10 @@ function xlNode(root) {
       if (!el.hasAttribute(a)) continue;
       const key = "data-pt-" + a, cur = el.getAttribute(a);
       let orig = el.getAttribute(key);
-      if (orig == null || (cur !== orig && li >= 0 && cur !== xlText(orig, li))) { orig = cur; el.setAttribute(key, orig); }
+      let last = xlLast.get(el); if (!last) xlLast.set(el, last = {});
+      if (orig == null || (cur !== orig && li >= 0 && cur !== last[a] && cur !== xlText(orig, li))) { orig = cur; el.setAttribute(key, orig); }
       const want = li < 0 ? orig : xlText(orig, li);
+      last[a] = want;
       if (cur !== want) el.setAttribute(a, want);
     }
   };

@@ -213,7 +213,6 @@
       if (it.school || it.city) { const sc = element("span", [it.school, it.city].filter(Boolean).join(" · ")); sc.className = "film-row-school"; tw.append(sc); }
       const y = element("span", f.edition.year); y.className = "schools-map-film-year";
       a.append(tw, y); li.append(a);
-      if (f.id) { const play = link("▶", "#acervo", "map-film-play film-preview"); play.setAttribute("data-archive-route", filmProfileHref(f)); play.setAttribute("aria-label", t("scaleWatch") + ": " + f.title); play.title = t("scaleWatch"); li.append(play); }
       return li;
     }
     const unitS = () => scale === "regional" ? ["scaleCity", "scaleCities"] : scale === "nacional" ? ["scaleState", "scaleStates"] : ["scaleCountry", "scaleCountries"];
@@ -233,7 +232,7 @@
           if (!r.none) { emo.append(silhouette(r.region)); btn.dataset.r = r.region.id; }
           const nm = element("span", r.none ? t("scaleNoPlace") : regionName(r.region, scale)); nm.className = "region-card-name";
           const aw = r.items.some(it => it.film.awards && it.film.awards.length);
-          const tg = element("span", plural(r.items.length, "shortSingular", "shortPlural") + (aw ? " · 🏆" : "")); tg.className = "region-card-tag";
+          const tg = element("span", plural(r.items.length, "shortSingular", "shortPlural")); tg.className = "region-card-tag"; if (aw) tg.append(" · ", trophyIcon());
           btn.append(emo, nm, tg);
           btn.addEventListener("click", () => { if (sheetOn()) setSheetState("films", true); setFocus(r); });
           if (!r.none) { btn.addEventListener("mouseenter", () => hoverRegion(r.region.id, true)); btn.addEventListener("mouseleave", () => hoverRegion(r.region.id, false)); }
@@ -422,6 +421,19 @@
         }
       }
     }
-    window.__festcineScaleLang = () => { renderTabs(); if (scale !== "local") render(); };
+    // número do topo: de quantos estados e países vêm os curtas (conta só o que tem local informado)
+    function updateKpi() {
+      const states = new Set(["RJ"]), countries = new Set(["BRA"]);
+      for (const f of films) {
+        if (f.show === "nacional") { const p = placeOf(f, "nacional"); if (p) states.add(p.region.id); }
+        if (f.show === "internacional") { const p = placeOf(f, "internacional"); if (p) countries.add(p.region.id); }
+      }
+      const local = schoolMapData.schools.length;
+      const fill = (key, txt) => { const el = document.querySelector('[data-i18n="' + key + '"]'); if (el) el.textContent = txt; };
+      fill("kpi3Title", t("kpi3Title").replace("{s}", states.size).replace("{c}", countries.size));
+      fill("kpi3Sub", t("kpi3Sub").replace("{n}", local));
+    }
+    updateKpi();
+    window.__festcineScaleLang = () => { renderTabs(); setTimeout(updateKpi, 0); if (scale !== "local") render(); };
   }
   setTimeout(setupScales, 0);
